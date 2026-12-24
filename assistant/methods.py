@@ -67,7 +67,7 @@ class Combo:
         if reply["free"] and "down" not in log:
             try:
                 said, t = self.llm.chat(prompts.say_messages(text, reply["text"]), None, 260)
-                g = self.e.call("guard", reply=reply, said=said)
+                g = self.e.call("guard", reply=reply, said=said, customer=text)
                 log |= {"raw_say": said, "guard": g, "secs": round(log["secs"] + t, 2)}
                 if g["ok"]:
                     final, how = said, "大模型改写"

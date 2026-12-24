@@ -70,6 +70,7 @@
         continue;
       }
       if (/\d\s*$/.test(masked.slice(0, m.index)) && /^[万千百]/.test(m[0])) continue; // 上面已经并进阿拉伯数字
+      if (/[几数好上]$/.test(masked.slice(0, m.index)) && /^[十百千万]/.test(m[0])) continue; // “几百个”“上千件”没有说清是多少
       let v = m[0] === '半' ? 0.5 : cnToNumber(m[0]);
       if (v === null) {
         const r = /^([一二两三四五六七八九])([一二两三四五六七八九])([十百千万]?)$/.exec(m[0]); // 两三百、三两千、七八天：取小的那个

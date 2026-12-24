@@ -89,6 +89,8 @@
     if (before.pending) {
       const same = !ch.changed.length && !ch.added.length && !ch.dropped.length && (!u.need || u.need === s.need);
       if (f.deny && same) { s.pending = null; s.asked = null; return { kind: 'cancel', text: '好，这一步先不办，什么都没有改动。您想调整哪一项，直接告诉我。' }; }
+      const said = new Set(N.numbersIn(before.pending.text)), fresh = N.numbersIn(text).filter((x) => !said.has(x));
+      if (f.confirm && same && fresh.length) return { kind: 'confirm', text: `您说到了 ${fresh.join('、')}，和我念的对不上，先不办。${before.pending.text}` };
       if (f.confirm && !f.later && same) return execute(D, s, before.pending, env);
       if (f.later && same) return { kind: 'confirm', text: '好，不着急，这一步先放着，还没有办。想好了回复“确认”就行。' };
       if (same && !u.need) return { kind: 'confirm', text: before.pending.text };
@@ -97,7 +99,7 @@
     // 上一句问了“要不要改成备货”
     if (before.offer === 'stock') {
       s.offer = null;
-      if ((f.confirm || f.deny) && !u.facts.can_stock) { s.slots.can_stock = { v: f.confirm && !f.deny ? 'yes' : 'no', from: 'said', q: text, turn: s.turn }; ch.added.push('can_stock'); }
+      if ((f.confirm || f.deny) && !u.facts.can_stock && !ch.changed.length && !ch.added.length && !ch.dropped.length) { s.slots.can_stock = { v: f.confirm && !f.deny ? 'yes' : 'no', from: 'said', q: text, turn: s.turn }; ch.added.push('can_stock'); }
     }
     // 上一句问了“要不要转人工”
     if (before.offer === 'human') {
@@ -175,6 +177,7 @@
     if (!need && u.flags.confirm && !u.flags.thanks && s.quoted && s.need === 'quote' && !ch.added.length && !ch.changed.length) need = 'order'; // 报完价说“好”
     if (!need && s.quoted && s.need === 'quote' && u.facts.qty) need = 'order';                                               // 报完价说“20 件”
     if (!need && !s.need && ch.added.some((k) => !AFTER.includes(k))) need = 'quote'; // 先说了货、天数、预算这些，就是在问价
+    if (!need && !s.need && u.facts.order_id) need = 'track'; // 只报了单号，先帮他查
     if (need === 'quote' && s.need === 'volume' && !ch.changed.includes('country')) need = null;                               // 谈折扣时提到价格，还是在谈折扣
     if (need === 'track' && ['quote', 'volume'].includes(s.need) && !s.slots.order_id) need = null;                            // 问价时说“什么时候能到”，问的是天数
     if (need && need !== s.need) { s.need = need; s.askCount = 0; s.askLog = {}; s.toolFail = 0; s.freehand = false; }
@@ -259,17 +262,22 @@
     if (u.flags.compare) s.altTold = false;
     if (list.length && !s.freehand && s.askCount < D.policy.max_questions) return ask(D, s, list[0].slot, head);
     for (const q of T.questions(D, vals(s), useful)) { s.slots[q.slot] = { v: D.slots[q.slot].default, from: 'default', turn: s.turn }; ch.defaults.push(q.slot); }
-    const assumed = ch.defaults.map((k) => D.slots[k].default_text).join('');
+    // 货物没说清、但对结果影响不大时不再追问；报的是平均价，这一点要说出来
+    if (s.slots.category === undefined) { s.slots.category = { v: 'mix', from: 'default', turn: s.turn }; ch.defaults.push('category'); }
+    const assumed = [...new Set(ch.defaults)].map((k) => D.slots[k].default_text).join('');
     if (s.need === 'volume') return volumeReply(D, s, env, head + assumed);
 
     const q = T.quote(D, vals(s), env);
     if (!q.ok) return toolFailed(D, s, q.error, 'quote', head);
     s.toolFail = 0;
     if (!q.plan) return conflict(D, s, q, head + assumed);
-    return quoteReply(D, s, q, head + assumed);
+    return quoteReply(D, s, q, head + assumed, u.flags);
   }
 
-  function quoteReply(D, s, q, head) {
+  function quoteReply(D, s, q, head0, f) {
+    let head = head0;
+    if (f.origin_out) head += `价目从深圳仓算起，货从${f.origin_out}到深圳这一段没有价格。`;
+    if (f.season) head += `${f.season}前后会不会多几天，来源里没有算过，我不能随口说；下面是平时的情况。`;
     const c = D.offers.countries[q.country], r = q.rows[q.plan], alt = q.rows[q.plan === 'direct' ? 'stock' : 'direct'];
     let t = `${head}${send(D, q.category)}到${c.name}，建议${r.name}：每件合计 ${usd(r.total)} 美元（运费 ${usd(r.freight)}，${r.tax ? `税费 ${usd(r.tax)}` : '小包不收税费'}），`;
     if (q.plan === 'direct') {
@@ -288,6 +296,8 @@
     const words = [q.plan === 'direct' ? ['直发'] : ['备货'], NINETY];
     if (q.tax_unverified[q.plan]) words.push(['核实', '没核', '未核', '再核']);
     if (q.plan === 'stock') words.push(['当地仓', '当地的仓']);
+    if (f.origin_out) words.push(['没有价格', '没算', '没有算']);
+    if (f.season) words.push(['没有算', '没算']);
     return { kind: 'quote', text: t, free: true, must: q.plan === 'stock' ? [r.total, r.p90, r.restock_p90] : [r.total, r.p90], words, plan: q.plan };
   }
 
