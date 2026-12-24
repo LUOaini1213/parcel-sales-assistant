@@ -3,6 +3,7 @@
     python -m eval.run dev  --out _scratch/dev1                    开发时随便跑
     python -m eval.run test --out results/test_first --frozen 18fa1f4     正式考试，只跑一次
     python -m eval.run test --out results/test_first --methods rules   只跑不用大模型的那一种
+    python -m eval.run second --out results/second_exam --frozen f5610d9    改完之后的加试，另一套没见过的题
 
 大模型的原始输出都存下来，之后不用大模型也能重新判分（见 eval/report.py）。
 """
@@ -69,7 +70,7 @@ def replay(name: str, folder: pathlib.Path, items: list[dict]) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("name", choices=["dev", "test"])
+    ap.add_argument("name", choices=["dev", "test", "second"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--methods", default="rules,combo,solo")
     ap.add_argument("--budget", type=float, default=540, help="最多跑多少秒，到点就停")

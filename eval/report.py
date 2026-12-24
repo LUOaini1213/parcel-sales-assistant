@@ -53,7 +53,7 @@ def grade(name: str, folder: pathlib.Path) -> tuple[dict, dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("name", choices=["dev", "test"])
+    ap.add_argument("name", choices=["dev", "test", "second"])
     ap.add_argument("folder")
     ap.add_argument("--show", action="store_true", help="把没做对的逐段打出来")
     ap.add_argument("--all", action="store_true", help="每一段都打出来，人工通读用")

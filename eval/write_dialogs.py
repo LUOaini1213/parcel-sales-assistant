@@ -2,6 +2,7 @@
 
     python -m eval.write_dialogs dev            写开发用的题
     python -m eval.write_dialogs test           写考题（助手冻结之后才写）
+    python -m eval.write_dialogs second         写加试的题（第二版定稿之后才写）
     python -m eval.write_dialogs test --redo T-C03 "漏了预算 5 美元"     指出毛病，让它重写这一段
 
 每写完一段就落盘，断了接着写。
@@ -62,7 +63,7 @@ def ask(llm: LLM, card: dict, notes: list[str]) -> list[str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("name", choices=["dev", "test"])
+    ap.add_argument("name", choices=["dev", "test", "second"])
     ap.add_argument("--redo", nargs=2, action="append", default=[], metavar=("ID", "毛病"), help="可以一次写好几段")
     ap.add_argument("--budget", type=float, default=500, help="最多跑多少秒，到点就停，下次接着写")
     a = ap.parse_args()
