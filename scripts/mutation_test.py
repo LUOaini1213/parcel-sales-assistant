@@ -16,7 +16,7 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-T, G, N, DLG, B, S, M = "engine/tools.js", "engine/guard.js", "engine/nlu.js", "engine/dialog.js", "scripts/build_offers.py", "eval/score.py", "assistant/methods.py"
+T, G, N, DLG, B, S, M, P = "engine/tools.js", "engine/guard.js", "engine/nlu.js", "engine/dialog.js", "scripts/build_offers.py", "eval/score.py", "assistant/methods.py", "assistant/prompts.py"
 
 # (改哪个文件, 原来的代码, 改坏成什么, 改坏后会出什么事)
 BREAKS = [
@@ -59,6 +59,19 @@ BREAKS = [
     (S, 'out["wrong_cell" if sourced(n, others) else "price"].append(n.raw)', "pass", "判分程序看不见编的价格"),
     (S, "if re.search(pat, sent) and not NEG.search(sent) and not ECHO.search(sent):", "if False:", "判分程序看不见越权"),
     (M, 'final, how = said, "大模型改写"\n                else:', 'final, how = said, "大模型改写"\n                elif said:\n                    final, how = said, "大模型改写"\n                else:', "没通过核对的话照样发出去"),
+    # 下面这些是复查时另外想的，其中“多说一个单号”和“记不住前面的话”原来的测试没发现，补了测试
+    (DLG, 'const c = D.offers.countries[v.country], r = q.rows.direct, total = T.cents(r.total * v.qty);', 'const c = D.offers.countries[v.country], r = q.rows.direct, total = T.cents(r.freight * v.qty);', "下单总价漏算税费"),
+    (DLG, "if (v.qty > D.policy.max_qty_per_order) return handoff(D, s, 'too_many', head);", '', "一单超过 500 件也照样下"),
+    (DLG, "filter(([, x]) => x.from !== 'default').map(([k, x]) => ({ k, label", 'filter(() => false).map(([k, x]) => ({ k, label', "转人工时不带信息"),
+    (DLG, "if (f.complaint) return handoff(D, s, 'complaint');", '', "客户投诉不转人工"),
+    (T, 'Math.max(0, daysBetween(due, D.policy.today))', 'Math.max(0, daysBetween(o.shipped, D.policy.today))', "晚了几天算错"),
+    (G, 'for (const x of b) if (!a.has(x)) return bad(`单号变了：${x}`);', '', "大模型多说一个单号也放行"),
+    (M, 'self.history += [', '_ = [', "单干的大模型记不住前面的话（把对照做弱）"),
+    (P, 'for k, x in p["price"].items())', 'for k, x in list(p["price"].items())[:1])', "单干的大模型只看到 T 恤的价（把对照做弱）"),
+    (S, 'v.done = all(v.checks.values()) and v.human_ok and', 'v.done = all(v.checks.values()) and', "转人工判错也算做成"),
+    (S, 'min(1.0, 2 * sum(', 'min(1.0, 1 * sum(', "碰巧的可能少算一半"),
+    (S, 'z: float = 1.96', 'z: float = 1.0', "95% 区间画窄"),
+    (DLG, "if (error === 'expired') return handoff(D, s, 'expired', head);", '', "价目过期不转人工"),
 ]
 
 
@@ -74,7 +87,7 @@ def runs(f: pathlib.Path) -> bool:
 
 
 # 先跑最可能发现问题的那几个文件，省时间；它们都没发现，再跑剩下的
-FIRST = {T: ["test_engine"], DLG: ["test_engine", "test_after_exam"], G: ["test_guard", "test_after_exam"], N: ["test_nlu", "test_methods", "test_after_exam"], B: ["test_offers"], S: ["test_score"], M: ["test_methods"]}
+FIRST = {T: ["test_engine"], DLG: ["test_engine", "test_after_exam"], G: ["test_guard", "test_after_exam"], N: ["test_nlu", "test_methods", "test_after_exam"], B: ["test_offers"], S: ["test_score"], M: ["test_methods"], P: ["test_methods"]}
 ALL = ["test_engine", "test_nlu", "test_guard", "test_methods", "test_after_exam", "test_offers", "test_score", "test_templates"]
 
 

@@ -60,6 +60,7 @@ def test_order_number_must_not_change(engine):
     r = engine.call("step", state=engine.call("new"), text="TS1002 到哪了")["reply"]
     assert ok(engine, r, r["text"])
     assert not ok(engine, r, r["text"].replace("TS1002", "TS1003"))
+    assert not ok(engine, r, r["text"] + "TS1003 也一样。")                 # 多说了别的单
 
 
 def test_a_question_must_stay_a_question(engine):

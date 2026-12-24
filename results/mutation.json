@@ -1,7 +1,7 @@
 {
- "tests": 315,
- "broken_on_purpose": 39,
- "caught": 39,
+ "tests": 318,
+ "broken_on_purpose": 51,
+ "caught": 51,
  "rows": [
   {
    "no": 1,
@@ -275,6 +275,90 @@
    "what": "没通过核对的话照样发出去",
    "caught": true,
    "by": "tests/test_methods.py::test_garbage_from_the_model_changes_nothing"
+  },
+  {
+   "no": 40,
+   "file": "engine/dialog.js",
+   "what": "下单总价漏算税费",
+   "caught": true,
+   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+  },
+  {
+   "no": 41,
+   "file": "engine/dialog.js",
+   "what": "一单超过 500 件也照样下",
+   "caught": true,
+   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+  },
+  {
+   "no": 42,
+   "file": "engine/dialog.js",
+   "what": "转人工时不带信息",
+   "caught": true,
+   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+  },
+  {
+   "no": 43,
+   "file": "engine/dialog.js",
+   "what": "客户投诉不转人工",
+   "caught": true,
+   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+  },
+  {
+   "no": 44,
+   "file": "engine/tools.js",
+   "what": "晚了几天算错",
+   "caught": true,
+   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+  },
+  {
+   "no": 45,
+   "file": "engine/guard.js",
+   "what": "大模型多说一个单号也放行",
+   "caught": true,
+   "by": "tests/test_guard.py::test_warnings_must_survive"
+  },
+  {
+   "no": 46,
+   "file": "assistant/methods.py",
+   "what": "单干的大模型记不住前面的话（把对照做弱）",
+   "caught": true,
+   "by": "tests/test_methods.py::test_model_only_version_remembers_the_talk"
+  },
+  {
+   "no": 47,
+   "file": "assistant/prompts.py",
+   "what": "单干的大模型只看到 T 恤的价（把对照做弱）",
+   "caught": true,
+   "by": "tests/test_methods.py::test_model_only_version_gets_the_same_facts"
+  },
+  {
+   "no": 48,
+   "file": "eval/score.py",
+   "what": "转人工判错也算做成",
+   "caught": true,
+   "by": "tests/test_score.py::test_done_needs_price_and_plan"
+  },
+  {
+   "no": 49,
+   "file": "eval/score.py",
+   "what": "碰巧的可能少算一半",
+   "caught": true,
+   "by": "tests/test_score.py::test_wilson_and_sign_test"
+  },
+  {
+   "no": 50,
+   "file": "eval/score.py",
+   "what": "95% 区间画窄",
+   "caught": true,
+   "by": "tests/test_score.py::test_wilson_and_sign_test"
+  },
+  {
+   "no": 51,
+   "file": "engine/dialog.js",
+   "what": "价目过期不转人工",
+   "caught": true,
+   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
   }
  ]
 }

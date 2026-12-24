@@ -64,6 +64,14 @@ def test_model_only_version_gets_the_same_facts(D, engine):
     assert "订单系统超时" in second and "TS1002：" not in second
 
 
+def test_model_only_version_remembers_the_talk(D):
+    """对照要公平：单干的大模型每一轮都要看得到前面说过的话，和它自己的回答。"""
+    f = Fake(json.dumps({"reply": "请问寄什么货？", "plan": "none", "to_human": False}))
+    replies(Solo(D, None, f), ["寄到泰国多少钱", "帆布包", "不备货"])
+    talk = [m["content"] for m in f.seen[2][1:]]
+    assert [talk[0], talk[2], talk[4]] == ["寄到泰国多少钱", "帆布包", "不备货"] and "请问寄什么货？" in talk[1] and len(talk) == 5
+
+
 @pytest.mark.parametrize("bad", ["不是 JSON", LLMDown("连不上")])
 def test_model_only_version_survives_errors(D, bad):
     assert replies(Solo(D, None, Fake(bad)), ["你好"])[0]["reply"] == ""
