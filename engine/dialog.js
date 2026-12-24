@@ -112,6 +112,11 @@
     const out = outOfData(D, s, u);
     if (out) return out;
 
+    // 一句话里说了两个国家：不管是说岔了还是两边都要寄，先问清楚算哪一个
+    if (f.also && u.facts.country && ['quote', 'volume', 'order', 'formalities'].includes(s.need) && s.askCount < D.policy.max_questions) {
+      const names = [u.facts.country.v, ...f.also.split(',')].filter((c) => c in D.offers.countries).map((c) => D.offers.countries[c].name);
+      if (names.length > 1) { delete s.slots.country; return { ...ask(D, s, 'country'), text: `您说到了${names.join('和')}，这次先算寄到哪个国家？` }; }
+    }
     if (f.whatever && before.asked && !(before.asked in u.facts)) {
       const d = D.slots[before.asked].default;
       if (d !== undefined) { s.slots[before.asked] = { v: d, from: 'default', turn: s.turn }; ch.defaults.push(before.asked); }

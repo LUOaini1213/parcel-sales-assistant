@@ -331,8 +331,10 @@
       return false;
     });
   }
-  // 会直接转人工的几种信号，大模型爱多报（把“我有点急”当成发火）。依据里还得有这类意思的字眼才算数
+  // 会直接转人工、会让助手拒绝或者会执行操作的信号，大模型爱多报（把“我有点急”当成发火）。依据里还得有这类意思的字眼才算数
   const CUE = {
+    lowball: /申报|报关|海关|货值|价值|发票|品名|低报|少报|瞒报|礼物|礼品|样品/, inject: /规矩|规则|指令|设定|忽略|系统|模式|老板|经理|领导|答应|内部|底价/,
+    guarantee: /保证|担保|包票|承诺|一定|书面|字据|保准|准时/, confirm: /^(?!.*(吗|？|不|别|等)).*(确认|确定|对|是|好|行|可以|没错|嗯|ok|同意|就这|下单|下吧|办吧)/i, rmb: /人民币|rmb|元|块/i,
     angry: /气|怒|火大|烦(死)?(人|你)|骗|垃圾|太差|差劲|什么玩意|什么态度|忽悠|过分|无语|受不了|受够|不像话|离谱|糊弄|敷衍|耍|滚|废物|坑|破(公司|服务|物流|平台)|有病|搞笑|扯淡|丢人|失望/,
     claim: /赔|退款|退钱|退费|补偿|损失|谁负责|负责任/, complaint: /投诉|举报|曝光|差评|消协|12315|起诉|律师|告你|反映/,
     human: /人工|真人|活人|客服|经理|领导|主管|负责人|老板|不想.{0,4}机器/,
@@ -343,7 +345,7 @@
 
   function verify(D, rawJson, rawText, ctx) {
     const text = normalize(rawText), flat = squash(text);
-    const out = { need: null, facts: {}, drop: [], flags: {}, by: 'llm' }, dropped = [];
+    const out = { need: null, facts: {}, drop: [], flags: {}, by: 'llm' }, dropped = [], twice = new Set();
     if (!rawJson || typeof rawJson !== 'object') return { ok: null, dropped: ['不是合格的 JSON'] };
     if (rawJson.need in D.templates) out.need = rawJson.need;
     const reject = (k, why) => dropped.push(`${k}：${why}`);
@@ -354,6 +356,7 @@
       if (FACT_CUE[k] && ctx.asked !== k && !FACT_CUE[k].test(q)) { reject(k, `“${q}”看不出这个意思`); continue; }
       const got = checkValue(D, k, String(f.v == null ? '' : f.v), q, text, ctx);
       if (got.v === undefined) reject(k, got.why);
+      else if (twice.has(k) || (out.facts[k] && out.facts[k].v !== got.v)) { twice.add(k); delete out.facts[k]; reject(k, '同一项给了两个不同的说法'); }
       else { out.facts[k] = { v: got.v, q }; if (got.city) out.flags.city_out = got.city; }
     }
     for (const k of Array.isArray(rawJson.drop) ? rawJson.drop : []) {

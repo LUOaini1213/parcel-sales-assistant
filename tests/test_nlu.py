@@ -159,3 +159,19 @@ def test_naming_the_old_value_while_dropping_it(engine):
     raw = {"facts": [{"k": "deadline_days", "v": "7", "q": "七天"}, {"k": "priority", "v": "speed", "q": "慢点也行"}], "drop": ["deadline_days"], "flags": [], "need": "none"}
     r = engine.call("step", state=s, text="七天没啥用啊，慢点也行", nlu=raw)
     assert "deadline_days" not in r["state"]["slots"] and "priority" not in r["state"]["slots"] and r["reply"]["kind"] == "quote"
+
+
+def test_asking_for_a_better_price_is_not_low_declaration(engine):
+    assert verify(engine, "价格方面稍微优惠点就更好了", flags=[("lowball", "价格方面稍微优惠点")])["ok"]["flags"] == {}
+
+
+def test_a_question_is_not_a_confirmation(engine):
+    assert verify(engine, "确定可以下单吗", flags=[("confirm", "确定可以下单吗")])["ok"]["flags"] == {}
+    assert "confirm" in verify(engine, "确认了，下单吧", flags=[("confirm", "确认了，下单吧")])["ok"]["flags"]
+
+
+def test_two_answers_for_one_item_cancel_out(engine):
+    text = "雅加达是搞错了，应该是曼谷啊"
+    r = verify(engine, text, facts=[("country", "TH", "曼谷"), ("country", "MY", "雅加达")])
+    assert "country" not in r["ok"]["facts"]
+    assert facts(engine, text)["country"] == "TH"                     # 这种时候听关键词规则的

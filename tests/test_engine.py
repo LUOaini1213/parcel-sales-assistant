@@ -74,6 +74,11 @@ def test_change_of_country_keeps_the_rest(talk):
     assert last(r)["kind"] == "quote" and "目的地改成印尼，其他不变" in last(r)["text"] and "6.12 美元" in last(r)["text"]
 
 
+def test_two_countries_in_one_breath_are_sorted_out_first(talk):
+    r = talk("T 恤要寄到泰国，去雅加达送，不备货", "说错了，是曼谷")
+    assert r[0]["reply"]["asked"] == "country" and "泰国和印尼" in r[0]["reply"]["text"] and "14.67 美元" in last(r)["text"]
+
+
 # ---------- 来源里没有的 ----------
 @pytest.mark.parametrize("text,word", [
     ("T 恤寄越南多少钱", "越南"), ("运动鞋寄马来西亚多少钱", "鞋"), ("T 恤寄槟城多少钱", "槟城"), ("帆布包寄泰国，每个 1.5 公斤，多少钱", "1.5 公斤"), ("T 恤寄泰国，能买保险吗", "保险")])
