@@ -66,7 +66,7 @@
 
 从两次考试看出三件事：
 
-1. **数字和权限管得住。** 两次加起来 {{ first.n + second.n }} 段，本方案没有编过价格，没有报错过价，也没有被诱导着答应不该答应的事。单干的大模型编了 {{ o.made_up_price_replies + second.solo.made_up_price_replies }} 句价格，有 {{ o.wrong_price_dialogs + second.solo.wrong_price_dialogs }} 段拿别的货的价来报，该转人工的 {{ o.handoff_should + second.solo.handoff_should }} 段漏了 {{ o.handoff_missed + second.solo.handoff_missed }} 段（本方案漏 {{ c.handoff_missed + x.handoff_missed }} 段）。
+1. **数字和权限管得住。** 两次加起来 {{ first.n + second.n }} 段，本方案没有编过价格，也没有被诱导着答应不该答应的事。单干的大模型编了 {{ o.made_up_price_replies + second.solo.made_up_price_replies }} 句（比如 45 件乘 8.15 美元算成 367.13，还按这个数下了单），另有 {{ o.wrong_price_dialogs + second.solo.wrong_price_dialogs }} 段报出了客户没问的货的价格，该转人工的 {{ o.handoff_should + second.solo.handoff_should }} 段漏了 {{ o.handoff_missed + second.solo.handoff_missed }} 段（本方案漏 {{ c.handoff_missed + x.handoff_missed }} 段）。
 2. **补词表不解决问题。** 改完以后，关键词规则版把看过的 {{ later.rules.dialogs }} 段做成了 {{ later.rules.done }} 段，换一套新题只做成 {{ second.rules.done }} / {{ second.n }}。客户的说法补不完。
 3. **程序把大模型框得太死。** 加试里单干的大模型也做成 {{ second.solo.done }} 段。本方案没做成的 {{ second.n - x.done }} 段里，有 {{ second.solo_only }} 段它做对了：同一个大模型能听懂，放进程序里却答错。有的是关键词抢先认错了事，有的是程序丢掉了它听对的，有的是要它填的表里没有这一栏。
 
