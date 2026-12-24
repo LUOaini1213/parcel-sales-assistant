@@ -106,6 +106,8 @@
     }
 
     chooseNeed(D, s, u, ch);
+    const small = smallQuestion(D, s, f);
+    if (small && !u.need && !ch.added.length && !ch.changed.length) return small;
     const out = outOfData(D, s, u);
     if (out) return out;
 
@@ -161,10 +163,19 @@
     let need = u.need;
     if (!need && u.flags.confirm && s.quoted && s.need === 'quote' && !ch.added.length && !ch.changed.length) need = 'order'; // 报完价说“好”
     if (!need && s.quoted && s.need === 'quote' && u.facts.qty) need = 'order';                                               // 报完价说“20 件”
-    if (!need && !s.need && (u.facts.country || u.facts.category || u.facts.can_stock)) need = 'quote';
+    if (!need && !s.need && ch.added.some((k) => !AFTER.includes(k))) need = 'quote'; // 先说了货、天数、预算这些，就是在问价
     if (!need && s.need && u.facts.discount_pct) need = 'volume';
     if (need === 'quote' && s.need === 'volume' && !ch.changed.includes('country')) need = null;                               // 谈折扣时提到价格，还是在谈折扣
     if (need && need !== s.need) { s.need = need; s.askCount = 0; s.askLog = {}; s.toolFail = 0; s.freehand = false; }
+  }
+
+  // ---------- 顺口问的小事 ----------
+  function smallQuestion(D, s, f) {
+    if (f.what_ninety) return { kind: 'chat', text: '意思是十个包裹里有九个会在这个天数内到，还有一个会更晚，所以不能当成保证。' };
+    if (f.tax_in) return { kind: 'chat', text: '我报的合计是包税到门的价，运费和税费都算在里面了。' };
+    if (f.robot) return { kind: 'chat', text: '我是自动助手，不是真人。想找人工同事，说一声“转人工”就行。' };
+    if (f.later) return { kind: 'chat', text: `好，不着急。现在的价目 ${dateText(D.offers.source.valid_until)}前有效，您想好了随时说。` };
+    return null;
   }
 
   // ---------- 来源里没有的，不报数 ----------
