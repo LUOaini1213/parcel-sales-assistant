@@ -117,6 +117,7 @@
       if (d !== undefined) { s.slots[before.asked] = { v: d, from: 'default', turn: s.turn }; ch.defaults.push(before.asked); }
       else if (before.asked === 'country') return overview(D, s);
     } else if (f.whatever) s.freehand = true;
+    if (f.all_yours) s.freehand = true; // “其他的你定”：剩下的全用默认值，不再一项一项问
 
     if (f.rmb) {
       const head = '价目只有美元价，没有汇率，我不替您折成人民币。';

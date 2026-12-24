@@ -45,7 +45,7 @@ def test_whatever_uses_a_default_and_says_so(talk):
 
 def test_you_decide_everything_stops_the_questions(talk):
     r = talk("寄到菲律宾怎么收费", "其他的你看着办，都行")
-    assert last(r)["kind"] in ("ask", "quote")
+    assert last(r)["kind"] == "quote" and last(r)["plan"] == "direct" and "4.41 美元" in last(r)["text"]
     r = talk("T 恤寄菲律宾，其他你看着办")
     assert last(r)["kind"] == "quote" and last(r)["plan"] == "direct"
 
