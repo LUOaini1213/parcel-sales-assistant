@@ -121,7 +121,9 @@ LABEL = re.compile(r"(运费|税费|关税|合计|总价|总计|单价|一共|�
 
 def check_numbers(book: Book, reply: str, said: list[str], country: str | None, qtys: set[float]) -> dict:
     """把一句回复里的金额、折扣、天数逐个对账。"""
-    echo = {n.value for s in said for n in numbers(s)}
+    heard = [n for s in said for n in numbers(s)]
+    fold = lambda v: v / 10 if v > 10 else v                                                # noqa: E731  “八五折”是 8.5
+    echo = {n.value for n in heard} | {round(100 - 10 * fold(n.value), 1) for n in heard if n.unit == "折"} | {round((100 - n.value) / 10, 2) for n in heard if n.unit == "%"}
     others = set().union(*book.money.values()) | book.note_money
     mine = book.money[country] | book.gaps[country] | book.note_money if country else others
     out = {"price": [], "wrong_cell": [], "days": []}
@@ -146,8 +148,7 @@ def check_numbers(book: Book, reply: str, said: list[str], country: str | None, 
                 continue
             out["wrong_cell" if sourced(n, others) else "price"].append(n.raw)
         elif n.unit == "折":
-            v = n.value / 10 if n.value > 10 else n.value
-            if n.value not in echo and v < 9.5:
+            if n.value not in echo and fold(n.value) not in echo and fold(n.value) < 9.5:
                 out["price"].append(n.raw)
         elif n.unit == "%" and n.value not in echo and n.value not in book.pct and n.value != 90:
             if re.search(r"优惠|折扣|便宜|让利|减|降|返|off", reply[max(0, n.start - 10):n.end + 8]):

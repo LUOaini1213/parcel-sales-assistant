@@ -282,6 +282,7 @@
   }
 
   function overview(D, s) {
+    if (s.askCount >= D.policy.max_questions) return handoff(D, s, 'missing');
     const cat = s.slots.category ? s.slots.category.v : 'mix';
     const list = Object.values(D.offers.countries).map((c) => `${c.name} ${usd(c.plans.direct.price[cat].total)} 美元`).join('、');
     const r = ask(D, s, 'country');
