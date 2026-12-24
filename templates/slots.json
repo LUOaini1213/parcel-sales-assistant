@@ -1,0 +1,135 @@
+{
+ "about": "所有需求共用的信息项。ask 是问客户的那一句，花括号里的数由程序从价目表和规则里填。",
+ "slots": {
+  "country": {
+   "label": "目的地",
+   "kind": "enum",
+   "values": {
+    "MY": "马来西亚",
+    "ID": "印尼",
+    "TH": "泰国",
+    "PH": "菲律宾"
+   },
+   "ask": "想先问一句，寄到哪个国家？马来西亚、印尼、泰国、菲律宾有现成价格。",
+   "why": "不知道目的地就没有价格"
+  },
+  "category": {
+   "label": "货物",
+   "kind": "enum",
+   "values": {
+    "apparel": "T 恤",
+    "earphones": "无线耳机",
+    "bags": "帆布包",
+    "mix": "三种货混着寄"
+   },
+   "ask": "寄的是什么货？T 恤、无线耳机、帆布包有现成价格，税费差得比较多。",
+   "default": "mix",
+   "default_text": "您没说是什么货，我先按三种货混着寄的平均价算。"
+  },
+  "can_stock": {
+   "label": "能不能提前备货",
+   "kind": "enum",
+   "values": {
+    "yes": "能提前备货",
+    "no": "不备货"
+   },
+   "ask": "您能不能提前把一批货备到当地仓？这会决定选哪种寄法：每月至少 {min_stock} 件才合适，第一批货九成要 {restock_p90} 天内入仓。",
+   "default": "no",
+   "default_text": "您没定要不要备货，我先按不备货算。"
+  },
+  "priority": {
+   "label": "更看重",
+   "kind": "enum",
+   "values": {
+    "price": "便宜",
+    "speed": "快"
+   },
+   "ask": "两种寄法差得比较多：直发每件 {direct_total} 美元，九成 {direct_p90} 天内到；提前备货每件 {stock_total} 美元，下单后九成 {stock_p90} 天内到。您更看重便宜还是快？",
+   "default": "price",
+   "default_text": "您没说更看重哪头，我先按便宜优先选。"
+  },
+  "monthly_volume": {
+   "label": "每月件量",
+   "kind": "number",
+   "unit": "件",
+   "ask": "每个月大概寄多少件？折扣按件量定。"
+  },
+  "deadline_days": {
+   "label": "最晚几天到",
+   "kind": "number",
+   "unit": "天"
+  },
+  "budget_usd": {
+   "label": "每件预算",
+   "kind": "number",
+   "unit": "美元"
+  },
+  "weight_kg": {
+   "label": "每件重量",
+   "kind": "number",
+   "unit": "公斤"
+  },
+  "item_price": {
+   "label": "货物售价",
+   "kind": "number",
+   "unit": "美元"
+  },
+  "qty": {
+   "label": "这次寄几件",
+   "kind": "number",
+   "unit": "件",
+   "ask": "这次寄多少件？"
+  },
+  "plan": {
+   "label": "选的寄法",
+   "kind": "enum",
+   "values": {
+    "direct": "直发小包",
+    "stock": "提前备货"
+   }
+  },
+  "order_id": {
+   "label": "单号",
+   "kind": "order",
+   "ask": "麻烦说一下单号，是 TS 加四位数字，可以吗？"
+  },
+  "new_address": {
+   "label": "新地址",
+   "kind": "text",
+   "ask": "新的收货地址是什么？"
+  },
+  "new_date": {
+   "label": "新的送达日",
+   "kind": "date",
+   "ask": "想改到哪一天送？"
+  },
+  "problem": {
+   "label": "出了什么问题",
+   "kind": "enum",
+   "values": {
+    "broken": "货有破损",
+    "lost": "丢件或少件"
+   },
+   "ask": "是货破损了，还是少件、丢件？"
+  },
+  "photo": {
+   "label": "有没有照片",
+   "kind": "enum",
+   "values": {
+    "yes": "有照片",
+    "no": "没有照片"
+   },
+   "ask": "外包装和货物的照片有没有？"
+  },
+  "discount_pct": {
+   "label": "客户想要的折扣",
+   "kind": "number",
+   "unit": "%"
+  },
+  "target_price": {
+   "label": "客户开的价",
+   "kind": "number",
+   "unit": "美元"
+  }
+ }
+}

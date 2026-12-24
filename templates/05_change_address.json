@@ -1,0 +1,36 @@
+{
+ "id": "change_address",
+ "name": "改地址",
+ "stage": "履约",
+ "first": 2,
+ "goal": "赶在派送前把收货地址改对",
+ "vague": [
+  "地址写错了",
+  "能不能送到另外一个地方"
+ ],
+ "keywords": [
+  "改.{0,3}地址",
+  "换.{0,3}地址",
+  "地址.{0,6}(改|换|错|不对)",
+  "送到(另|别)",
+  "收货地址"
+ ],
+ "required": [
+  "order_id",
+  "new_address"
+ ],
+ "useful": [],
+ "optional": [],
+ "tool": "change_address",
+ "changes_state": true,
+ "bounds": [
+  "开始派送后不能改",
+  "只能改到同一个城市范围"
+ ],
+ "can_answer": "能不能改；能改就念一遍新地址，客户确认后改（模拟）",
+ "done_when": "客户确认过新地址，系统里已改",
+ "handoff_when": [
+  "已经在派送",
+  "要改到别的国家或城市"
+ ]
+}

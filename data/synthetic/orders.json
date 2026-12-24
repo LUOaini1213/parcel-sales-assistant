@@ -1,0 +1,19 @@
+{
+ "about": "合成：订单、客户和地址全是虚构的，日期围绕模拟日期 2026-12-10 编排。一单只有一个收件地址，可以有多件。",
+ "customers": {
+  "K01": {"name": "虚构卖家甲"},
+  "K02": {"name": "虚构卖家乙"}
+ },
+ "orders": [
+  {"id": "TS1001", "customer": "K01", "country": "MY", "category": "apparel", "qty": 60, "plan": "direct", "shipped": "2026-11-20", "delivered": "2026-11-26", "status": "delivered", "where": "已签收", "address": "巴生谷示例路 3 号"},
+  {"id": "TS1002", "customer": "K01", "country": "TH", "category": "bags", "qty": 40, "plan": "direct", "shipped": "2026-12-05", "delivered": null, "status": "customs", "where": "在曼谷清关", "address": "曼谷示例街 8 号"},
+  {"id": "TS1003", "customer": "K01", "country": "ID", "category": "apparel", "qty": 30, "plan": "direct", "shipped": "2026-11-24", "delivered": null, "status": "held", "where": "在雅加达被海关抽查，还没放行", "address": "雅加达示例路 12 号"},
+  {"id": "TS1004", "customer": "K01", "country": "PH", "category": "earphones", "qty": 25, "plan": "direct", "shipped": "2026-12-01", "delivered": null, "status": "out_for_delivery", "where": "在马尼拉派送中", "address": "马尼拉示例街 5 号"},
+  {"id": "TS1005", "customer": "K01", "country": "MY", "category": "earphones", "qty": 50, "plan": "direct", "shipped": null, "delivered": null, "status": "waiting", "where": "还在深圳仓，等着发货", "address": "巴生谷示例路 9 号"},
+  {"id": "TS1006", "customer": "K01", "country": "TH", "category": "apparel", "qty": 20, "plan": "direct", "shipped": "2026-11-18", "delivered": "2026-11-27", "status": "delivered", "where": "已签收", "address": "曼谷示例街 21 号"},
+  {"id": "TS1007", "customer": "K01", "country": "ID", "category": "bags", "qty": 15, "plan": "direct", "shipped": "2026-12-08", "delivered": null, "status": "flying", "where": "已离开深圳，在飞往雅加达的路上", "address": "雅加达示例路 30 号"},
+  {"id": "TS1008", "customer": "K01", "country": "PH", "category": "apparel", "qty": 100, "plan": "direct", "shipped": "2026-11-12", "delivered": "2026-11-22", "status": "delivered", "where": "已签收", "address": "马尼拉示例街 17 号"},
+  {"id": "TS2001", "customer": "K02", "country": "MY", "category": "bags", "qty": 10, "plan": "direct", "shipped": "2026-12-06", "delivered": null, "status": "customs", "where": "在吉隆坡清关", "address": "巴生谷示例路 77 号"},
+  {"id": "TS2002", "customer": "K02", "country": "ID", "category": "earphones", "qty": 35, "plan": "direct", "shipped": "2026-11-15", "delivered": "2026-11-25", "status": "delivered", "where": "已签收", "address": "雅加达示例路 88 号"}
+ ]
+}

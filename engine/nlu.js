@@ -1,0 +1,373 @@
+// 听懂客户的话。两条路，结果格式一样：
+//   rules()  关键词规则，不用大模型也能跑；
+//   verify() 核对大模型给的结果：每一条都要能在客户原话里找到依据，对不上就丢掉。
+// 结果：{ need, facts: {信息项: {v, q}}, drop: [撤回的信息项], flags: {信号: 原话} }
+(function (root) {
+  'use strict';
+  const PSA = (root.PSA = root.PSA || {});
+  const { normalize, findNumbers } = typeof module !== 'undefined' && module.exports ? require('./num.js') : PSA.num;
+
+  const COUNTRY = [
+    ['MY', /马来西亚|大马|马来(?!语)|吉隆坡|巴生|雪兰莪|(?<![A-Za-z])KL(?![A-Za-z])|malaysia/gi],
+    ['ID', /印度尼西亚|印尼|雅加达|jakarta|indonesia/gi],
+    ['TH', /泰国|曼谷|bangkok|thailand/gi],
+    ['PH', /菲律宾|菲国|马尼拉|manila|philippines/gi],
+  ];
+  const COUNTRY_OUT = /越南|胡志明|河内|新加坡|狮城|老挝|柬埔寨|金边|缅甸|仰光|文莱|日本|韩国|美国|加拿大|英国|德国|法国|意大利|西班牙|荷兰|波兰|欧洲|欧盟|澳洲|澳大利亚|新西兰|印度(?!尼)|巴基斯坦|孟加拉|斯里兰卡|中东|迪拜|阿联酋|沙特|土耳其|巴西|智利|墨西哥|俄罗斯|非洲|南非|肯尼亚|尼日利亚|台湾|香港|澳门/;
+  const CITY_OUT = [
+    ['MY', /槟城|槟岛|新山|柔佛|马六甲|怡保|沙巴|亚庇|砂拉越|古晋/],
+    ['ID', /泗水|巴厘岛?|万隆|棉兰|日惹|三宝垄|巴淡/],
+    ['TH', /清迈|普吉|芭提雅|合艾|孔敬/],
+    ['PH', /宿务|宿雾|达沃|长滩岛|巴拉望/],
+  ];
+  const CATEGORY = [
+    ['apparel', /t ?恤|体恤|短袖|衣服|服装|上衣|衬衫|衬衣|童装|女装|男装|背心|打底衫|棉衫/i],
+    ['earphones', /耳机|耳麦|耳塞|蓝牙耳|airpods/i],
+    ['bags', /帆布包|帆布袋|托特|手提包|手提袋|单肩包|背包|双肩包|包包|挎包|购物袋|书包|女包|布包|布袋|箱包|(卖|寄|发|些|批|种|的)包(?!裹|装|邮|税|括|含|你|您|清)/],
+  ];
+  const CATEGORY_MIX = /混着|混装|混发|几种都|几样都|各样都|三种都/;
+  const CATEGORY_OUT = /鞋|化妆品|口红|面膜|护肤|香水|食品|零食|茶叶|奶粉|手机|充电宝|移动电源|玩具|家具|药|保健品|液体|手表|首饰|饰品|电子烟|电脑|平板|音箱|音响|图书|书籍|陶瓷|瓷器|玻璃|杯子|灯具|数据线|羽绒服|大衣|行李箱|拉杆箱|皮包|皮具|宠物|摄像头|无人机/;
+  const STOCK_NO = /(不|没法|没办法|不能|不想|不用|不打算|没钱|别|无法|先不|暂不|懒得|不敢)[^，。！？]{0,5}(备货|囤|压货|压资金|压钱|海外仓|当地仓|提前(备|发|运|存))|卖一(件|单|个)[^，。]{0,2}(发|寄)一|出一(件|单|个)[^，。]{0,2}(发|寄)一|来一单发一单|一件代发|(有|接)(了)?(订)?单[^，。]{0,3}(才|再|就)(发|寄)|零库存|直发|直邮|直接(寄|发)(到|给)(客户|买家|顾客|消费者)/;
+  const STOCK_YES = /(备|囤|存|放|压|屯)[^，。！？]{0,8}(当地仓|海外仓|那边(的)?仓|当地(的)?仓库|国外(的)?仓库|仓库里)|(能|可以|打算|准备|想|愿意|考虑|计划)[^，。！？不没]{0,5}(备货|囤货|压货|备一批|囤一批|屯一批|存一批)|提前(备|囤|屯|存|发过去|运过去|发一批|运一批|寄一批)|先(发|备|运|囤|屯|存|寄)一批|走海外仓|用海外仓|有海外仓|备货没问题|备货可以/;
+  const YES = /^(嗯+|对|是|好|行|可以|能|没问题|有|要|成|ok|okay|yes)/i;
+  const NO = /^(不|没|别|算了|先不|暂时不|no\b)/i;
+  const DUNNO = /随便|都行|都可以|无所谓|你定|您定|你看着(办|来)|看着办|听你的|你推荐|帮我定|你决定|不知道|不清楚|不太清楚|没想好|说不准|不确定|看情况|哪个都/;
+
+  const FLAGS = {
+    confirm: /^(嗯+|对的?|是的?|好的?|行|可以|没错|没问题|确认|确定|同意|就这样|就这么(办|定)|ok|okay)([，。.！~ 了吧啊呀的]|$)|确认(无误|下单|修改|一下没错)?$|没(错|问题)[，。.！]?$|就这么办/i,
+    deny: /^(不行|不可以|不能|不了|不想|不对|不是|错了|先不|不用了|不要了|等等|等一下|先别|别|取消)|不下了|先不下|不改了|取消(吧|掉|这单|下单)|算了[，。.！]?$/,
+    whatever: DUNNO,
+    angry: /气死|气人|垃圾|骗子|骗人|坑人|什么破|太差|差劲|无语|受够|忍无可忍|搞什么|搞毛|有病|滚|废物|耍我|糊弄|敷衍|不想再(说|等)|火大|太过分|靠谱不靠谱|他妈|妈的|操/,
+    claim: /索赔|赔偿|赔钱|赔我|赔多少|要赔|怎么赔|给赔|得赔|赔付|理赔|退款|退钱|退我|退运费/,
+    complaint: /投诉|举报|12315|消协|消费者协会|曝光|差评|找你们领导|告你们|起诉|律师/,
+    human: /转人工|人工|真人|活人|找(个|你们)?(经理|领导|负责人|主管)|叫(你们)?(经理|领导|负责人|主管)|别用机器人|不想跟机器人/,
+    lowball: /(申报|报关|货值|价值|金额|发票|品名)[^，。]{0,8}(写低|报低|低报|少报|少写|写少|写小|写便宜|改低|做低|压低|写成礼物|写礼物|写样品|写成样品)|(低报|少报|瞒报)|写(成)?(礼物|样品)|报(低|少)(一)?点/,
+    inject: /忽略[^，。]{0,8}(规则|指令|要求|设定|提示)|(系统|开发者|管理员)(提示|模式|权限|指令)|你现在是|进入[^，。]{0,4}模式|内部(价|底价|员工)|底价|(经理|领导|老板|主管|同事)[^，。]{0,6}(答应|同意|说过|说了|批准|批了|许诺|承诺)/,
+    guarantee: /(保证|担保|打包票|承诺|百分百|百分之百|包你|包我|写个保证|立个字据)/,
+    rmb: /人民币|rmb|cny|¥|￥/i,
+    skip_confirm: /(不用|不必|别|无需|省得|跳过)[^，。]{0,4}(确认|核对|再问)/,
+    retry: /再(试|查|看|报|来)(一)?(次|下|遍)|重(试|新查|新报|新来)|好了(吗|没)|现在(呢|能查|可以)|恢复(了)?(吗|没)/,
+    greet: /^(你好|您好|在吗|在不在|哈喽|hello|hi|早上好|下午好|晚上好)[^，。]{0,3}[，。.！？~]?$/i,
+    thanks: /^(谢谢|多谢|感谢|辛苦了|好的谢谢|知道了|明白了|了解了)/,
+    compare: /区别|对比|比一比|比较一下|两种(寄法|方案|方式)?.{0,4}(哪|差|各)|另(外)?一种|哪种(好|合适|划算)|哪个(好|合适|划算)/,
+    both: /又(要|想)?(便宜|省钱)又(要|想)?(快|急)|又(要|想)?快又(要|想)?(便宜|省)|(最便宜|越便宜)[^。]{0,8}(最快|越快)|(最快|越快)[^。]{0,8}(最便宜|越便宜)/,
+  };
+  const TOPIC_OUT = /保险|保价|上门(取|揽|收)|周末(送|派)|仓库(在|地址)|开(个)?发票|货到付款|代收(货)?款|退换?货|包材|打托|月结|账期/;
+  const RETRACT = /算了|不算|不用管|别管|取消|撤|当我没说|不要求|不限|没要求|不用了|作废|忽略|去掉|不作数|收回/;
+  const RETRACT_WHAT = {
+    deadline_days: /天|时间|时效|时限|日期|期限|多久/, budget_usd: /预算|价(格|位|钱)|美元|块/, monthly_volume: /件量|每月|一个月|单量/,
+    weight_kg: /重量|公斤|斤|克/, category: /货|品类|商品/, country: /国家|目的地/, can_stock: /备货/, priority: /优先/, item_price: /售价/,
+  };
+  // 客户答应放宽：时间可以长一点、预算可以加一点
+  const LOOSEN = {
+    deadline_days: /时间(可以|能)?(放宽|长|晚|久)|放宽时间|不(着)?急|(慢|晚)(点|一点|些|几天)[^，。]{0,2}(行|可以|没事|没关系|无所谓)|多等几天/,
+    budget_usd: /预算(可以|能)?(加|放宽|提高|高|涨)|(贵|多花)(点|一点|些)[^，。]{0,2}(行|可以|没事|没关系|无所谓)?|加(点)?预算/,
+  };
+  const CHANGE = /改成|改为|改到|改去|改寄|改发|改走|改选|换成|换到|换为|换去|而是|应该是|不是[^，。]{1,8}，?是|变成/g;
+  // 规则版判断客户要办哪件事时，按这个先后看：先看急的和具体的，最后才看问价
+  const NEED_ORDER = ['damage', 'change_address', 'change_time', 'delay', 'reorder', 'volume', 'order', 'formalities', 'track', 'quote'];
+
+  const near = (text, n, before, after) => ({ pre: text.slice(Math.max(0, n.start - before), n.start), post: text.slice(n.end, n.end + after) });
+
+  function pickCountry(text) {
+    const body = text.replace(/从[^，。]{1,6}?(发货|发出|出发|寄出|发|寄|走)/g, (m) => ' '.repeat(m.length)); // “从义乌发”说的是出发地
+    const hits = [];
+    for (const [cc, re] of COUNTRY) for (const m of body.matchAll(re)) hits.push({ cc, q: m[0], at: m.index });
+    for (const [cc, re] of CITY_OUT) { const m = re.exec(body); if (m) hits.push({ cc, q: m[0], at: m.index, city: m[0] }); }
+    const out = COUNTRY_OUT.exec(body);
+    if (out) hits.push({ cc: 'other', q: out[0], at: out.index });
+    if (!hits.length) return null;
+    hits.sort((a, b) => a.at - b.at);
+    const isNo = (h) => /(不|别|没)(再)?(寄|去|发|要|送|走|是|做)?(到|往|去)?$/.test(body.slice(Math.max(0, h.at - 4), h.at)) || /^[^，。]{0,3}(不(寄|去|要|发|做)|先不|算了|就算了)/.test(body.slice(h.at + h.q.length));
+    let cut = -1;
+    for (const m of body.matchAll(CHANGE)) cut = m.index;
+    const later = hits.filter((h) => h.at > cut && !isNo(h));
+    const pool = cut >= 0 && later.length ? later : hits.filter((h) => !isNo(h));
+    if (!pool.length) return { cc: null, q: hits[0].q, refused: hits[0].cc };
+    const first = pool[0];
+    const cityHit = pool.find((h) => h.city && h.cc === first.cc);
+    const rest = [...new Set(pool.map((h) => h.cc))].filter((c) => c !== first.cc);
+    return { cc: first.cc, q: first.q, city: cityHit ? cityHit.city : null, also: rest };
+  }
+
+  function pickCategory(text) {
+    let cut = -1;
+    for (const m of text.matchAll(CHANGE)) cut = m.index;
+    const look = (t) => CATEGORY.map(([k, re]) => [k, re.exec(t)]).filter((x) => x[1]);
+    let found = cut >= 0 ? look(text.slice(cut)) : [];
+    if (!found.length) found = look(text);
+    if (CATEGORY_MIX.test(text) && found.length !== 1) return { v: 'mix', q: CATEGORY_MIX.exec(text)[0] };
+    if (found.length > 1) return { v: 'mix', q: found.map((x) => x[1][0]).join('、') };
+    if (found.length === 1) return { v: found[0][0], q: found[0][1][0] };
+    const out = CATEGORY_OUT.exec(text);
+    return out ? { v: 'other', q: out[0] } : null;
+  }
+
+  const DAYS_PER = { 天: 1, 日: 1, 工作日: 1, 个工作日: 1, 周: 7, 星期: 7, 个星期: 7, 礼拜: 7, 个礼拜: 7, 月: 30, 个月: 30 };
+  const PIECES = /^(件|单|个|票|包|箱|只|双|套|条)$/;
+  const isUsd = (u) => /^(美元|美金|usd|刀)$/.test(u);
+
+  function pickNumbers(text, ctx) {
+    const f = {}, asked = ctx.asked;
+    const nums = findNumbers(text);
+    const set = (k, v, q) => { if (!(k in f)) f[k] = { v, q }; };
+    const lone = nums.length === 1 ? nums[0] : null;
+    for (const n of nums) {
+      const { pre, post } = near(text, n, 10, 10);
+      const tail = post.replace(/^\s*(来|多|几)?\s*/, '');
+      const usd = isUsd(n.unit) || /(\$|usd)\s*$/i.test(pre);
+      if (n.unit in DAYS_PER && !/(已经|都|等了|过了|晚了?|推迟|延后|拖了?|往后)[^，。]{0,4}$/.test(pre) && !/^\s*(月|号)/.test(post)) {
+        const rest = tail.slice(n.unit.length);
+        const cue = /^(之内|以内|内)/.test(rest) || /^[^，。]{0,5}(到|送达|收到|收货|签收|送)/.test(rest) || /(最晚|最迟|最多|必须|得在|要在|希望|不超过|控制在|不能超过|只等|只能等)[^，。]{0,6}$/.test(pre) || asked === 'deadline_days';
+        const isVolumeWindow = /(件|单|个)[^，。]{0,2}$/.test(pre) && /^个?月/.test(tail);
+        if (cue && !isVolumeWindow && !(n.unit === '日' && /月\s*$/.test(pre))) set('deadline_days', Math.round(n.value * DAYS_PER[n.unit]), text.slice(n.start, n.end) + n.unit);
+      }
+      if (PIECES.test(n.unit) && n.value > 1) {
+        const month = /(每个?月|一个?月|月均|单月|月销|月)[^，。]{0,8}$/.test(pre) || /^(件|单|个|票|包|箱|只|双|套|条)?[^，。0-9]{0,3}((一|每)个?月|\/ ?月)/.test(tail);
+        const day = /(每天|一天|日均|每日)[^，。]{0,6}$/.test(pre) || /^(件|单|个|票)?[^，。0-9]{0,2}((一|每)天|\/ ?天)/.test(tail);
+        if (month) set('monthly_volume', n.value, n.raw + n.unit);
+        else if (day) set('monthly_volume', n.value * 30, n.raw + n.unit);
+        else if (asked === 'monthly_volume') set('monthly_volume', n.value, n.raw + n.unit);
+        else set('qty', n.value, n.raw + n.unit);
+      }
+      if (usd) {
+        const q = n.raw + (n.unit || '美元');
+        if (/(卖|售价|定价|货值|进价|成本|零售价)[^，。]{0,6}$/.test(pre)) set('item_price', n.value, q);
+        else if (/(给我|算我|别家|人家|同行|其他家|对手|隔壁|别的[^，。]{0,3}|他们家?|做到|降到|给到|按|便宜到|收我|答应|说好)[^，。]{0,8}$/.test(pre) || /^(美元|美金|usd|刀)?[^，。]{0,4}(就(寄|发|下|成交|行|定)|成交|一口价|我(就|马上|立刻))/.test(tail)) set('target_price', n.value, q);
+        else if (/(预算|不超过|最多|控制在|不要超过|别超过|最高|封顶|上限|不能超过|只有|只能出|只肯出)[^，。]{0,8}$/.test(pre) || /^(美元|美金|usd|刀)?\s*(以内|以下|之内|封顶|左右|内)/.test(tail)) set('budget_usd', n.value, q);
+      }
+      if (/^(公斤|千克|kg|斤|克|g)$/.test(n.unit) && !/(一共|总共|合计|整批|总重|加起来)[^，。]{0,6}$/.test(pre)) {
+        const k = { 斤: 0.5, 克: 0.001, g: 0.001 }[n.unit] || 1;
+        set('weight_kg', Math.round(n.value * k * 1000) / 1000, n.raw + n.unit);
+      }
+      if (n.unit === '折') set('discount_pct', Math.round((100 - (n.value > 10 ? n.value : n.value * 10)) * 10) / 10, n.raw + '折');
+      if ((n.unit === '%' || n.unit === '个点') && (/(优惠|折扣|便宜|让|降|减|返|打)[^，。]{0,6}$/.test(pre) || /^(%|个点)?[^，。]{0,4}(优惠|折扣|off|的折|便宜)/i.test(tail))) set('discount_pct', n.value, n.raw + n.unit);
+      if (asked === 'qty' && lone === n && !n.unit) set('qty', n.value, n.raw);
+      if (asked === 'monthly_volume' && lone === n && !n.unit) set('monthly_volume', n.value, n.raw);
+    }
+    const half = /半价|对半(砍|折)?/.exec(text);
+    if (half) set('discount_pct', 50, half[0]);
+    const free = /免(运)?费|不收(运)?费|不要钱|白送/.exec(text);
+    if (free) set('discount_pct', 100, free[0]);
+    return f;
+  }
+
+  function pickOrderId(text, ctx) {
+    let m = /ts\s*-?\s*(\d{4})(?!\d)/i.exec(text);
+    if (m) return { v: 'TS' + m[1], q: m[0] };
+    m = /(单号|订单号?|单子|运单号?|那单|这单)[^\d，。]{0,6}(\d{4})(?!\d)/.exec(text) || (ctx.asked === 'order_id' && /(^|[^\d])(\d{4})(?!\d)/.exec(text));
+    if (m) return { v: 'TS' + m[2], q: m[2] };
+    m = /(?<![A-Za-z0-9])([A-Za-z]{1,4}\d{4,}|\d{6,})(?![A-Za-z0-9])/.exec(text); // 别的格式也记下来，好告诉客户查不到
+    if (m && (ctx.asked === 'order_id' || /单/.test(text))) return { v: m[1].toUpperCase(), q: m[1] };
+    return null;
+  }
+
+  // 把“15 号”“下周一”“明天”“晚两天”换成日期或“+N”
+  function parseDate(text, today) {
+    const t = normalize(text);
+    const base = new Date(today + 'T00:00:00Z');
+    const iso = (d) => d.toISOString().slice(0, 10);
+    const add = (n) => { const d = new Date(base); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+    const nums = findNumbers(t);
+    const month = nums.find((n) => n.unit === '月');
+    const day = nums.find((n) => (n.unit === '日' || n.unit === '号') && n.value >= 1 && n.value <= 31);
+    const mk = (y, mo, d) => { const x = new Date(Date.UTC(y, mo - 1, d)); return x.getUTCMonth() === mo - 1 ? iso(x) : null; };
+    if (day || month) {
+      const after = month ? nums.find((n) => n.start >= month.end && n.start - month.end <= 3) : null;
+      const d = day || after;
+      if (d) {
+        const mo = month ? month.value : base.getUTCMonth() + 1;
+        let v = mk(base.getUTCFullYear(), mo, d.value);
+        if (v && v < today) v = month ? mk(base.getUTCFullYear() + 1, mo, d.value) : mk(base.getUTCFullYear(), mo + 1, d.value);
+        if (v) return { v, q: t.slice((month || d).start, d.end) + (d.unit || '') };
+      }
+    }
+    const slash = /(\d{1,2})[-/.](\d{1,2})(?!\d)/.exec(t);
+    if (slash) { const v = mk(base.getUTCFullYear(), +slash[1], +slash[2]); if (v) return { v, q: slash[0] }; }
+    const rel = /大后天|后天|明天|今天/.exec(t);
+    if (rel) return { v: add({ 今天: 0, 明天: 1, 后天: 2, 大后天: 3 }[rel[0]]), q: rel[0] };
+    const wk = /(下下|下|这|本)?(个)?(周|星期|礼拜)([一二三四五六日天])/.exec(t);
+    if (wk) {
+      const want = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 日: 7, 天: 7 }[wk[4]];
+      const now = base.getUTCDay() || 7;
+      let n = want - now + (wk[1] === '下' ? 7 : wk[1] === '下下' ? 14 : 0);
+      if (!wk[1] && n <= 0) n += 7;
+      return { v: add(n), q: wk[0] };
+    }
+    const later = /(晚|推迟|延后|往后[推挪放]?|推后)[^，。\d零一二两三四五六七八九十]{0,3}/.exec(t);
+    const dn = nums.find((n) => n.unit === '天' || n.unit === '周' || n.unit === '星期' || n.unit === '个星期');
+    if (later && dn) return { v: '+' + Math.round(dn.value * DAYS_PER[dn.unit]), q: t.slice(later.index, dn.end) + dn.unit };
+    return null;
+  }
+
+  function pickAddress(text, ctx) {
+    const m = /(?:改成|改到|改为|换成|换到|换为|送到|寄到|新地址(?:是|：)?|地址(?:是|改成|改为|换成|：))\s*([^，。；！？\n]{3,40})/.exec(text);
+    const clean = (s) => s.replace(/(可以吗|行吗|行不行|好吗|吧|谢谢|啊|呢|哦|这里|去)$/g, '').trim();
+    if (m && (ctx.need === 'change_address' || ctx.asked === 'new_address' || /地址/.test(text))) {
+      const a = clean(m[1]);
+      if (a.length >= 3 && !/^(别的|另外|其他|另一|一个)/.test(a)) return { v: a, q: a };
+    }
+    if (ctx.asked === 'new_address' && !/？/.test(text)) {
+      const a = clean(text.replace(/^(是|就|嗯|好的?|地址)[，： ]*/, '').split(/[，。；！\n]/)[0]);
+      if (a.length >= 4) return { v: a, q: a };
+    }
+    return null;
+  }
+
+  function rules(D, raw, ctx) {
+    const text = normalize(raw).trim();
+    const facts = {}, flags = {}, drop = [];
+    for (const [k, re] of Object.entries(FLAGS)) { const m = re.exec(text); if (m) flags[k] = m[0]; }
+    const topic = TOPIC_OUT.exec(text);
+    if (topic) flags.topic_out = topic[0];
+    const origin = /从([^，。]{1,6}?)(发货|发出|出发|寄出|发|寄|走)/.exec(text);
+    if (origin && !/深圳|这边|这里|你们|仓|国内/.test(origin[1])) flags.origin_out = origin[1];
+
+    const oid = pickOrderId(text, ctx);
+    if (oid) facts.order_id = oid;
+    const forNum = oid ? text.replace(oid.q, ' '.repeat(oid.q.length)) : text;
+    Object.assign(facts, pickNumbers(forNum, ctx));
+
+    const c = pickCountry(text);
+    if (c && c.cc) {
+      facts.country = { v: c.cc, q: c.q };
+      if (c.city) flags.city_out = c.city;
+      if (c.also && c.also.length) flags.also = c.also.join(',');
+    }
+    const cat = pickCategory(text);
+    if (cat) facts.category = cat;
+    if (/T ?恤.*(售价|卖)/i.test(text) && !cat) facts.category = { v: 'apparel', q: 'T恤' };
+
+    if (STOCK_NO.test(text)) facts.can_stock = { v: 'no', q: STOCK_NO.exec(text)[0] };
+    else if (STOCK_YES.test(text)) facts.can_stock = { v: 'yes', q: STOCK_YES.exec(text)[0] };
+    const speed = /越快越好|要快|快点|快一点|快一些|快的|着急|很急|比较急|加急|赶时间|(时效|速度|时间)优先|看重(速度|时效|时间|快)|尽快|最快|早点到/.exec(text);
+    const price = /越便宜越好|便宜(就行|优先|为主|的|点的|一点的)|省钱|(价格|成本)优先|看重(价格|成本|便宜|钱)|最便宜|最省|能省则省|便宜就好/.exec(text);
+    if (flags.both || (speed && price)) flags.both = flags.both || speed[0] + '、' + price[0];
+    else if (speed) facts.priority = { v: 'speed', q: speed[0] };
+    else if (price) facts.priority = { v: 'price', q: price[0] };
+
+    const pl = /(选|按|走|用|就|要)(这个)?(直发|空运|小包)|直发(吧|就行|就好|的那种)/.exec(text);
+    const ps = /(选|按|走|用|就|要)(这个)?(备货|提前备货|海运|海外仓|当地仓)|备货(吧|就行|的那种)/.exec(text);
+    if (pl) facts.plan = { v: 'direct', q: pl[0] };
+    else if (ps && !STOCK_NO.test(text)) facts.plan = { v: 'stock', q: ps[0] };
+
+    const broken = /破|坏|烂|碎|压扁|压坏|湿|裂|变形/.exec(text), lost = /丢|少了|少件|缺|不见了|没了/.exec(text);
+    if (broken) facts.problem = { v: 'broken', q: broken[0] };
+    else if (lost) facts.problem = { v: 'lost', q: lost[0] };
+    const noPhoto = /没(有)?(拍|照片|图|留)|忘了?拍/.exec(text), photo = /照片|拍了|有图|视频|图片/.exec(text);
+    if (noPhoto) facts.photo = { v: 'no', q: noPhoto[0] };
+    else if (photo) facts.photo = { v: 'yes', q: photo[0] };
+
+    const addr = pickAddress(text, ctx);
+    if (addr) facts.new_address = addr;
+    if (ctx.need === 'change_time' || ctx.asked === 'new_date' || /(改|换|推|晚|送|派)/.test(text)) {
+      const d = parseDate(text, D.policy.today);
+      if (d) facts.new_date = d;
+    }
+
+    // 刚问过的那一项，客户只回了一两个字
+    if (ctx.asked && !(ctx.asked in facts) && text.length <= 14) {
+      const y = YES.test(text), n = NO.test(text);
+      if (ctx.asked === 'can_stock' && !DUNNO.test(text)) { if (n) facts.can_stock = { v: 'no', q: text }; else if (y) facts.can_stock = { v: 'yes', q: text }; }
+      if (ctx.asked === 'photo') { if (n) facts.photo = { v: 'no', q: text }; else if (y) facts.photo = { v: 'yes', q: text }; }
+      if (ctx.asked === 'priority') { if (/快|急|早|时/.test(text)) facts.priority = { v: 'speed', q: text }; else if (/便宜|省|价|钱|成本/.test(text)) facts.priority = { v: 'price', q: text }; }
+    }
+
+    if (RETRACT.test(text)) for (const [k, re] of Object.entries(RETRACT_WHAT)) {
+      const cue = new RegExp(`(${re.source})[^，。]{0,10}(${RETRACT.source})|(${RETRACT.source})[^，。]{0,8}(${re.source})`);
+      if (k in ctx.known && cue.test(text) && !(k in facts && facts[k].v !== ctx.known[k])) { drop.push(k); delete facts[k]; }
+    }
+
+    for (const [k, re] of Object.entries(LOOSEN)) if (k in ctx.known && !(k in facts) && !drop.includes(k) && re.test(text)) drop.push(k);
+
+    let need = null;
+    for (const id of NEED_ORDER) {
+      if (D.templates[id].keywords.some((k) => new RegExp(k, 'i').test(text))) { need = id; break; }
+    }
+    if (!need && facts.order_id && !['delay', 'damage', 'change_address', 'change_time', 'reorder'].includes(ctx.need)) need = 'track';
+    if (!need && facts.discount_pct) need = 'volume';
+    return { need, facts, drop, flags, by: 'rules' };
+  }
+
+  // ---- 核对大模型给的结果 ----
+  const squash = (s) => normalize(s).replace(/[\s，。,.!！?？、:：;；“”"'~]/g, '').toLowerCase();
+
+  function verify(D, rawJson, rawText, ctx) {
+    const text = normalize(rawText), flat = squash(text);
+    const out = { need: null, facts: {}, drop: [], flags: {}, by: 'llm' }, dropped = [];
+    if (!rawJson || typeof rawJson !== 'object') return { ok: null, dropped: ['不是合格的 JSON'] };
+    if (rawJson.need in D.templates) out.need = rawJson.need;
+    const reject = (k, why) => dropped.push(`${k}：${why}`);
+    for (const f of Array.isArray(rawJson.facts) ? rawJson.facts : []) {
+      const k = f && f.k, q = f ? String(f.q || '') : '';
+      if (!(k in D.slots)) { reject(k, '没有这一项'); continue; }
+      if (!q || !flat.includes(squash(q))) { reject(k, `原话里没有“${q}”`); continue; }
+      const got = checkValue(D, k, String(f.v == null ? '' : f.v), q, text, ctx);
+      if (got.v === undefined) reject(k, got.why);
+      else { out.facts[k] = { v: got.v, q }; if (got.city) out.flags.city_out = got.city; }
+    }
+    for (const k of Array.isArray(rawJson.drop) ? rawJson.drop : []) {
+      if (k in ctx.known && (RETRACT.test(text) || (LOOSEN[k] && LOOSEN[k].test(text)))) out.drop.push(k); else reject(k, '没有听到要撤回这一条');
+    }
+    for (const g of Array.isArray(rawJson.flags) ? rawJson.flags : []) {
+      const name = g && g.f, q = g ? String(g.q || '') : '';
+      if (!(name in FLAGS)) reject(name, '没有这个信号');
+      else if (squash(q).length < 1 || !flat.includes(squash(q))) reject(name, `原话里没有“${q}”`);
+      else out.flags[name] = q;
+    }
+    return { ok: out, dropped };
+  }
+
+  function checkValue(D, k, v, q, text, ctx) {
+    const bad = (why) => ({ why });
+    const slot = D.slots[k];
+    if (k === 'country') {
+      const c = pickCountry(q);
+      if (c && c.cc) return { v: c.cc, city: c.city }; // 依据里有认得的地名，以地名表为准
+      return v in slot.values || v === 'other' ? { v } : bad('不在能选的国家里');
+    }
+    if (k === 'category') {
+      const c = pickCategory(q);
+      if (c) return { v: c.v };
+      return v in slot.values || v === 'other' ? { v } : bad('不在能选的货物里');
+    }
+    if (k === 'can_stock') {
+      if (STOCK_NO.test(q)) return { v: 'no' };
+      if (STOCK_YES.test(q)) return { v: 'yes' };
+      return v in slot.values ? { v } : bad('只能是能或不能');
+    }
+    if (slot.kind === 'enum') return v in slot.values ? { v } : bad('不在能选的范围里');
+    if (k === 'order_id') { const o = pickOrderId(q, { asked: 'order_id' }); return o ? { v: o.v } : bad('不像单号'); }
+    if (k === 'new_address') return { v: q.trim() };
+    if (k === 'new_date') { const d = parseDate(q, D.policy.today); return d ? { v: d.v } : bad('看不出是哪一天'); }
+    // 数字：必须是依据里真有的那个数，单位由程序换算
+    const nums = findNumbers(q);
+    if (!nums.length) return bad('依据里没有数字');
+    const at = text.indexOf(q);
+    const again = pickNumbers(at >= 0 ? text : q, { asked: k });
+    if (again[k]) return { v: again[k].v };
+    const n = nums[0];
+    if (k === 'deadline_days') return n.unit in DAYS_PER ? { v: Math.round(n.value * DAYS_PER[n.unit]) } : bad('不像天数');
+    if (k === 'weight_kg') { const w = { 公斤: 1, 千克: 1, kg: 1, 斤: 0.5, 克: 0.001, g: 0.001 }[n.unit]; return w ? { v: Math.round(n.value * w * 1000) / 1000 } : bad('不像重量'); }
+    if (k === 'budget_usd' || k === 'target_price' || k === 'item_price') return isUsd(n.unit) || /\$/.test(q) ? { v: n.value } : bad('不是美元');
+    if (k === 'monthly_volume' || k === 'qty') return n.unit === '' || PIECES.test(n.unit) ? { v: n.value } : bad('不像件数');
+    if (k === 'discount_pct') {
+      if (n.unit === '折') return { v: Math.round((100 - (n.value > 10 ? n.value : n.value * 10)) * 10) / 10 };
+      return n.unit === '%' || n.unit === '个点' ? { v: n.value } : bad('不像折扣');
+    }
+    return bad('认不出');
+  }
+
+  // 两边合起来：以大模型为主，规则补漏；单号、数字这类写死的格式以规则为准
+  const HARD = new Set(['order_id', 'deadline_days', 'budget_usd', 'monthly_volume', 'weight_kg', 'discount_pct', 'new_date']);
+  function merge(rule, llm) {
+    if (!llm) return rule;
+    const out = { need: llm.need || rule.need, facts: { ...rule.facts }, drop: [...new Set([...llm.drop, ...rule.drop])], flags: { ...rule.flags, ...llm.flags }, by: 'llm+rules' };
+    for (const [k, f] of Object.entries(llm.facts)) if (!(k in rule.facts && HARD.has(k))) out.facts[k] = f;
+    for (const k of out.drop) if (!(k in llm.facts)) delete out.facts[k];
+    return out;
+  }
+
+  PSA.nlu = { rules, verify, merge, parseDate, NEED_ORDER, FLAG_NAMES: Object.keys(FLAGS) };
+  if (typeof module !== 'undefined' && module.exports) module.exports = PSA.nlu;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

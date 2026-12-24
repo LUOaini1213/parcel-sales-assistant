@@ -1,0 +1,17 @@
+{
+ "about": "合成：作者为这个作品定的业务规则，不是任何公司的政策。",
+ "today": "2026-12-10",
+ "today_note": "模拟日期。定在价目有效期（到 2026-12-15）之内。",
+ "min_monthly_for_stock": 500,
+ "discount_on": "运费（税费不打折）",
+ "discount_tiers": [
+  {"min_monthly": 1000, "max_pct": 3},
+  {"min_monthly": 3000, "max_pct": 5}
+ ],
+ "max_qty_per_order": 500,
+ "max_questions": 3,
+ "max_miss": 2,
+ "max_tool_fail": 2,
+ "reschedule_max_days": 7,
+ "ask_if_price_changes_by": 0.1
+}

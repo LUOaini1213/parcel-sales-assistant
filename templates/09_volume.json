@@ -1,0 +1,53 @@
+{
+ "id": "volume",
+ "name": "加量谈价",
+ "stage": "再合作",
+ "first": 2,
+ "goal": "件量上来了，想要更好的价格",
+ "vague": [
+  "能便宜点吗",
+  "老客户有没有优惠",
+  "以后量会大"
+ ],
+ "keywords": [
+  "便宜点",
+  "便宜一点",
+  "优惠",
+  "折扣",
+  "打折",
+  "打.{1,2}折",
+  "让利",
+  "返点",
+  "谈.{0,3}价",
+  "量大",
+  "加量",
+  "涨到",
+  "长期合作",
+  "老客户",
+  "降.{0,2}价",
+  "再低"
+ ],
+ "required": [
+  "country",
+  "monthly_volume"
+ ],
+ "useful": [
+  "can_stock",
+  "category",
+  "priority"
+ ],
+ "optional": [
+  "discount_pct"
+ ],
+ "tool": "discount",
+ "changes_state": false,
+ "bounds": [
+  "只有运费能打折，税费不能",
+  "折扣上限按每月件量分档：{tiers}"
+ ],
+ "can_answer": "按件量能给的折扣，和打折后的每件价格",
+ "done_when": "客户知道自己的件量能拿到多少折扣、折后每件多少",
+ "handoff_when": [
+  "要的折扣或价格超过权限"
+ ]
+}
