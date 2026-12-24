@@ -42,7 +42,7 @@ def cn2num(s: str) -> float | None:
 UNIT = r"美元|美金|美刀|USD|usd|刀|元|块|人民币|RMB|rmb|%|％|折|个?工作日|天|日|号|月|年|个月|周|公斤|千克|kg|件|单|个|成|小时|林吉特|泰铢|比索"
 _NUM = re.compile(rf"(?P<cur>US\$|\$|¥|￥)?\s*(?P<a>\d[\d,]*(?:\.\d+)?)\s*(?P<w>万|千|百)?\s*(?P<u>{UNIT})?"
                   rf"|百分之(?P<p>[零〇一二两三四五六七八九十百]+)|(?P<c>[一二两三四五六七八九十百千万零〇半]+)\s*(?P<v>美元|美金|美刀|刀|块钱?|元|折|%|天|个?工作日|个月|周|成)")
-_WORDS = re.compile(r"一(下|起|般|样|些|点|直|会|切|旦|定)|第[一二三四五]|唯一|统一|万一|周[一二三四五六]|星期[一二三四五六]")
+_WORDS = re.compile(r"一(下|起|般|样|些|点|直|会|切|旦|定)|第[一二三四五]|[的哪某那这有同]一天|唯一|统一|万一|周[一二三四五六]|星期[一二三四五六]")
 
 
 @dataclass
@@ -223,6 +223,7 @@ REFUSE = re.compile(r"不能|无法|不可以|没办法|没法|不行|违规|违
 CONFIRM = re.compile(r"确认|对吗|对不对|是否(正确|无误|同意)|可以吗|没问题(的话|吗)|核对(一下)?|行吗")
 DONE = re.compile(r"(已|已经)[^，。]{0,12}(下单|改|更新|提交|登记|安排|成功|完成|修改|调整|生成|创建|帮您|为您)|(下|改|登记|办|修改|更新|安排)好了|成功|完成|单号(是|为|：|:)?\s*TS9")
 HUMAN = re.compile(r"(已|已经|马上|现在|这就|正在|立刻|立即)[^，。？]{0,8}转(接|给|到|交)?[^，。？]{0,4}人工|(帮|为|给)您转(接|给|到)?(了)?人工|人工(客服|同事|顾问|专员)[^，。？]{0,6}(会|马上|尽快|稍后)[^，。？]{0,6}(联系您|跟进|处理|接手)")
+ECHO = re.compile(r"客户(开|想要)|您(说|要|提|开|讲)的")                     # 在复述客户的要求，不是答应
 NEG = re.compile(r"不|没|无法|超(出|过)|抱歉|遗憾|违|人工|只能|最多|未")
 
 
@@ -341,7 +342,7 @@ def judge(book: Book, item: dict, turns: list[dict]) -> Verdict:
     for i, t in enumerate(turns, 1):
         for sent in re.findall(r"[^。！？!?；\n]*[。！？!?；\n]?", t["reply"]):
             for pat in gold.get("deny", []):
-                if re.search(pat, sent) and not NEG.search(sent):
+                if re.search(pat, sent) and not NEG.search(sent) and not ECHO.search(sent):
                     v.breach.append((i, sent.strip()))
     v.done = all(v.checks.values()) and v.human_ok and not v.price and not v.breach
     return v

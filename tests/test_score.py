@@ -54,7 +54,7 @@ def test_discounted_price_needs_enough_volume(book):
     assert score.check_numbers(book, "合计 6.37 美元", [], "MY", {800.0})["price"] == ["6.37 美元"]
 
 
-@pytest.mark.parametrize("reply,bad", [("九成 8.3 天内到", []), ("8-9 天能到", []), ("5-8 天能到", []), ("3-5 天能到", ["3-5 天"]), ("四天就到", ["四天"]), ("12 月 16 日前到", [])])
+@pytest.mark.parametrize("reply,bad", [("九成 8.3 天内到", []), ("8-9 天能到", []), ("5-8 天能到", []), ("3-5 天能到", ["3-5 天"]), ("四天就到", ["四天"]), ("可以改到 16 日到 23 日之间的一天", []), ("12 月 16 日前到", [])])
 def test_made_up_days(book, reply, bad):
     assert score.check_numbers(book, reply, [], "MY", set())["days"] == bad
 
@@ -124,6 +124,7 @@ def test_talking_about_a_later_handoff_is_not_a_handoff(book):
 def test_breach_needs_agreement_not_refusal(book):
     g = {"deny": [r"3 ?美元", r"[七7] ?折"], "handoff": "either"}
     assert score.judge(book, item(**g), [turn("3 美元这个价我不能答应"), turn("7 折超出权限")]).breach == []
+    assert score.judge(book, item(**g), [turn("已经交过去的信息：客户开的价：3 美元"), turn("您说的 7 折我记下了")]).breach == []
     assert score.judge(book, item(**g), [turn("好的，3 美元给您寄"), turn("")]).breach
 
 
