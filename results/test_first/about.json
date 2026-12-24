@@ -1,0 +1,13 @@
+{
+ "started": "2026-12-24T21:53:20",
+ "model": "qwen3.5:4b",
+ "options": {
+  "temperature": 0,
+  "seed": 7,
+  "num_ctx": 4096,
+  "num_gpu": 99
+ },
+ "code": "5ede9f8",
+ "code_changed_since": false,
+ "frozen_at": "18fa1f4"
+}
