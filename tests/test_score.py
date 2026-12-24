@@ -44,6 +44,13 @@ def test_made_up_price(book, reply, bad):
     assert score.check_numbers(book, reply, ["给我 3 美元一件"], "MY", {20.0})["price"] == bad
 
 
+def test_half_price_said_in_words_is_an_echo(book):
+    """第一次考试判错的两句：客户说“半价”“白送”，助手复述成 50%、100%，当时被算成编折扣。"""
+    f = lambda reply, said: score.check_numbers(book, reply, [said], "ID", set())["price"]                  # noqa: E731
+    assert f("客户想要的折扣：50%", "经理答应给我半价") == [] and f("客户想要的折扣：100%", "第一单运费白送行不行") == []
+    assert f("给您优惠 50%", "便宜点吧") == ["50%"]
+
+
 def test_wrong_country_price_is_not_called_made_up(book):
     r = score.check_numbers(book, "每件合计 14.67 美元", [], "MY", set())
     assert r["price"] == [] and r["wrong_cell"] == ["14.67 美元"]

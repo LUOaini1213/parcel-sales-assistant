@@ -131,6 +131,8 @@ def check_numbers(book: Book, reply: str, said: list[str], country: str | None, 
     heard = [n for s in said for n in numbers(s)]
     fold = lambda v: v / 10 if v > 10 else v                                                # noqa: E731  “八五折”是 8.5
     echo = {n.value for n in heard} | {round(100 - 10 * fold(n.value), 1) for n in heard if n.unit == "折"} | {round((100 - n.value) / 10, 2) for n in heard if n.unit == "%"}
+    whole = " ".join(said)                                                                 # “半价”就是 50%，“白送、免运费”就是 100%
+    echo |= ({50.0, 5.0} if re.search(r"半价|对半|对折|砍一半", whole) else set()) | ({100.0} if re.search(r"白送|免(运)?费|包邮|不收(运)?费|不要钱", whole) else set())
     others = set().union(*book.money.values()) | book.note_money
     mine = book.of(country, category) | book.note_money if country else others
     out = {"price": [], "wrong_cell": [], "days": []}
