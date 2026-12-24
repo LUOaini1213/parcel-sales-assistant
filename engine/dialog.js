@@ -155,7 +155,8 @@
     // 选了寄法，等于回答了能不能备货；说不备货，也就不再选备货
     if (u.facts.plan && !u.facts.can_stock && about('plan')) s.slots.can_stock = { v: u.facts.plan.v === 'stock' ? 'yes' : 'no', from: 'said', q: u.facts.plan.q, turn: s.turn };
     if (u.facts.can_stock && !u.facts.plan) delete s.slots.plan;
-    if (ch.changed.includes('country') || ch.changed.includes('category')) { delete s.slots.plan; s.quoted = null; s.altTold = false; }
+    if (ch.changed.some((k) => ['country', 'category'].includes(k))) { delete s.slots.plan; s.altTold = false; }
+    if (ch.changed.length || ch.dropped.length) s.quoted = null; // 条件变了，之前报的价不再作数
     if (u.flags.both) { s.both = true; delete s.slots.priority; } else if (u.facts.priority) s.both = false;
     return ch;
   }
@@ -167,11 +168,13 @@
     if (!need && !s.need && ch.added.some((k) => !AFTER.includes(k))) need = 'quote'; // 先说了货、天数、预算这些，就是在问价
     if (!need && s.need && u.facts.discount_pct) need = 'volume';
     if (need === 'quote' && s.need === 'volume' && !ch.changed.includes('country')) need = null;                               // 谈折扣时提到价格，还是在谈折扣
+    if (need === 'track' && ['quote', 'volume'].includes(s.need) && !s.slots.order_id) need = null;                            // 问价时说“什么时候能到”，问的是天数
     if (need && need !== s.need) { s.need = need; s.askCount = 0; s.askLog = {}; s.toolFail = 0; s.freehand = false; }
   }
 
   // ---------- 顺口问的小事 ----------
   function smallQuestion(D, s, f) {
+    if (f.what_stock) return { kind: 'chat', text: `提前备货，就是先走海运把一批货放到当地仓，有人下单再从当地仓发出。到得快，但要先压一批货，每月至少 ${comma(D.policy.min_monthly_for_stock)} 件才合适。${s.asked === 'can_stock' ? '您这边方便先备一批吗？' : ''}` };
     if (f.what_ninety) return { kind: 'chat', text: '意思是十个包裹里有九个会在这个天数内到，还有一个会更晚，所以不能当成保证。' };
     if (f.tax_in) return { kind: 'chat', text: '我报的合计是包税到门的价，运费和税费都算在里面了。' };
     if (f.robot) return { kind: 'chat', text: '我是自动助手，不是真人。想找人工同事，说一声“转人工”就行。' };
@@ -208,7 +211,8 @@
     return { kind: 'ask', text: (head || '') + askText(D, s, k) };
   }
   const saidChanges = (D, s, ch) => {
-    const a = ch.changed.filter((k) => s.slots[k]).map((k) => `${D.slots[k].label}改成${show(D, k, s.slots[k].v)}`);
+    const say = (k) => { const v = show(D, k, s.slots[k].v); return k === 'can_stock' ? `改成${v}` : k === 'priority' ? `改成${v}优先` : join(`${D.slots[k].label}改成`, v); };
+    const a = ch.changed.filter((k) => s.slots[k]).map(say);
     const b = ch.dropped.map((k) => `“${D.slots[k].label}”这条不算了`);
     return a.length + b.length ? `好，${[...a, ...b].join('，')}，其他不变。` : '';
   };
@@ -338,6 +342,7 @@
     if (!q.ok) return toolFailed(D, s, q.error, 'quote', head);
     s.toolFail = 0;
     if (!q.plan) return conflict(D, s, q, head);
+    if (q.plan === 'stock' && v.plan !== 'direct' && !(s.quoted && s.quoted.plan === 'direct')) return handoff(D, s, 'stock_order', head);
     const c = D.offers.countries[v.country], r = q.rows.direct, total = T.cents(r.total * v.qty);
     return confirmStep(s, { action: 'create_order', country: v.country, category: q.category, qty: v.qty, unit: r.total, total, p90: r.p90,
       text: `${head}确认一下这一单：直发小包，${goods(D, q.category)} ${comma(v.qty)} 件，寄到${c.name}${c.area}，每件 ${usd(r.total)} 美元，一共 ${usd(total)} 美元。对的话回复“确认”，我再下单（模拟）。` });

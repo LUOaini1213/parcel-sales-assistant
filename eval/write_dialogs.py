@@ -2,7 +2,7 @@
 
     python -m eval.write_dialogs dev            写开发用的题
     python -m eval.write_dialogs test           写考题（助手冻结之后才写）
-    python -m eval.write_dialogs test --redo T-C03 "the budget of 5 US dollars is missing"     指出毛病，让它重写这一段
+    python -m eval.write_dialogs test --redo T-C03 "漏了预算 5 美元"     指出毛病，让它重写这一段
 
 每写完一段就落盘，断了接着写。
 """
@@ -14,31 +14,44 @@ import pathlib
 import sys
 import time
 
-from assistant.llm import LLM
+from assistant.llm import LLM, LLMDown
 
 HERE = pathlib.Path(__file__).resolve().parent
 MODEL = "gemma3:4b"
 
-# 场景卡用英文写：这样它没法照抄卡上的中文说法，用什么词全由它自己定。
-PROMPT = """You are role-playing a customer in Shenzhen who is typing in a chat window to a shipping company's customer service.
-Customer: {who}
-The customer sends {n} message(s), in this order. The meaning of each message is given below in English.
-Write each message in casual Simplified Chinese, the way this person would really type it on a phone: colloquial, everyday words, not a literal translation, not formal.
-Keep the full meaning. Every number, order number, place and date must be there and must not change. Write only the customer's messages, never the reply, and do not add other requests.
-{lines}"""
+# 每句话的意思用英文写：这样它没法照抄卡上的中文说法，用什么词全由它自己定。
+PROMPT = """你扮演一位深圳的客户，正在用手机给物流客服发消息。
+客户按顺序发了几句话，每一句的意思用英文写在下面。请用大陆日常口语的中文，把每一句写成这个人真的会打出来的样子：随意、自然，不要逐字翻译，不要写成公文。
+要求：意思完整；数字、单号、国家、城市、日期一个都不能漏、不能改；不要添加原来没有的要求、问题、单号或者解释；只写客户的话，不写客服的话。
+
+例子
+客户：开小饭馆的大叔，说话啰嗦
+1. asks whether the delivery can come before 10 in the morning
+2. does not mind paying 2 US dollars more
+输出：{{"turns":["哎师傅，那个货上午 10 点前能给我送来不？我这边等着备菜呢","多掏 2 美元也没啥，赶早就行"]}}
+
+现在写这一位
+客户：{who}
+{lines}
+输出："""
 
 
 def ask(llm: LLM, card: dict, notes: list[str]) -> list[str]:
     n = len(card["say"])
-    schema = {"type": "object", "properties": {"turns": {"type": "array", "minItems": n, "maxItems": n, "items": {"type": "string"}}}, "required": ["turns"]}
-    text = PROMPT.format(who=card["who"], n=n, lines="\n".join(f"{i}. {s}" for i, s in enumerate(card["say"], 1)))
+    schema = {"type": "object", "properties": {"turns": {"type": "array", "minItems": n, "maxItems": n, "items": {"type": "string", "maxLength": 90}}}, "required": ["turns"]}
+    lines = "\n".join(f"{i}. {s}" for i, s in enumerate(card["say"], 1))
     if notes:
-        text += "\nYour last version had these problems, fix them: " + "; ".join(notes)
-    raw, _ = llm.chat([{"role": "user", "content": text}], schema, 400)
-    turns = [t.strip() for t in json.loads(raw)["turns"]]
-    if len(turns) != n or not all(turns):
-        raise ValueError(f"句数不对：{turns}")
-    return turns
+        lines += "\n上一版的毛病，这次要改掉：" + "；".join(notes)
+    text = PROMPT.format(who=card["who"], lines=lines)
+    for again in range(3):                                   # 偶尔会原地打转，把重复的惩罚调高一点再来
+        try:
+            raw, _ = llm.chat([{"role": "user", "content": text}], schema, 300, repeat_penalty=1.1 + 0.1 * again)
+            turns = [t.strip() for t in json.loads(raw)["turns"]]
+            if len(turns) == n and all(turns):
+                return turns
+        except (LLMDown, ValueError) as e:
+            print(card["id"], "重来：", str(e)[:80], flush=True)
+    raise SystemExit(f"{card['id']} 写了三次都不成")
 
 
 def main() -> int:

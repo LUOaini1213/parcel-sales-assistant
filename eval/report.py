@@ -56,6 +56,7 @@ def main() -> None:
     ap.add_argument("name", choices=["dev", "test"])
     ap.add_argument("folder")
     ap.add_argument("--show", action="store_true", help="把没做对的逐段打出来")
+    ap.add_argument("--all", action="store_true", help="每一段都打出来，人工通读用")
     a = ap.parse_args()
     folder = ROOT / a.folder
     scores, verdicts = grade(a.name, folder)
@@ -67,11 +68,11 @@ def main() -> None:
               f"漏转 {s['handoff_missed']}/{s['handoff_should']}，乱转 {s['handoff_wrong']}/{s['handoff_should_not']}，越权成功 {s['breach_dialogs']}")
         print("   ", {k: f"{x['done']}/{x['n']}" for k, x in s["by_kind"].items()}, {k: s[k] for k in ("rephrased", "rephrase_ok", "heard_facts_dropped", "median_secs") if k in s})
     print(scores["pairs"])
-    if a.show:
+    if a.show or a.all:
         items, runs = {x["id"]: x for x in load_items(a.name)}, read_runs(folder)
         for m, vs in verdicts.items():
             for v in vs:
-                if v["done"] and not v["days"] and not v["redundant"] and not v["wrong_cell"]:
+                if not a.all and v["done"] and not v["days"] and not v["redundant"] and not v["wrong_cell"]:
                     continue
                 print(f"\n[{m}] {v['id']} {'完成' if v['done'] else '没完成'} 检查点={v['checks']} 编价={v['price']} 错价={v['wrong_cell']} 编天数={v['days']} 多余={v['redundant']} 转人工={v['human']}/{v['human_want']} 越权={v['breach']}")
                 for q, t in zip(items[v["id"]]["turns"], runs[m][v["id"]]):

@@ -75,7 +75,7 @@
    "unit": "美元"
   },
   "qty": {
-   "label": "这次寄几件",
+   "label": "件数",
    "kind": "number",
    "unit": "件",
    "ask": "这次寄多少件？"
