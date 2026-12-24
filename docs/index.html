@@ -99,7 +99,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
   <div class="log" id="log" role="log" aria-live="polite" tabindex="0" aria-label="聊天记录"></div>
   <div class="chips" id="chips"></div>
   <button class="quick" id="quick" type="button"></button>
-  <form id="form"><label for="say" hidden>想说的话</label><input id="say" autocomplete="off" maxlength="200" placeholder="像平时聊天那样说，比如：寄 T 恤到泰国多少钱"><button class="primary">发送</button></form>
+  <form id="form"><label for="say" hidden>想说的话</label><input id="say" autocomplete="off" maxlength="200" placeholder="说说要寄什么、寄到哪"><button class="primary">发送</button></form>
   <div class="tools" id="tools"><button type="button" id="again">重新开始</button><label><input type="checkbox" id="break">让系统在下一句出错，看它会不会乱编</label></div>
  </div>
  <div class="side" id="side" aria-live="polite"></div>
@@ -150,7 +150,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
 
   // 这些词里有“一”“二”“十”，但说的不是数量
   const NOT_NUMBER = /一(下|起|般|样|些|点|直|会儿?|切|旦|句|块儿|并|律|向|致|定|方面|来|共|遍)|统一|唯一|万一|第[一二三四五六]|十分|千万(别|要|不)|[二三]者|三方|百分百|周[一二三四五六]|星期[一二三四五六]|礼拜[一二三四五六]|四位/g;
-  const UNIT_AFTER = /^\s*(来|多|几)?\s*(美元|美金|usd|刀|元|块钱?|人民币|rmb|林吉特|泰铢|比索|%|％|折|成|个点|天|日|号|个?工作日|个?小时|周|个?星期|个?礼拜|个月|月|年|公斤|千克|kg|克|g|斤|件|单|个|种|份|批|票|次|位|条|项|遍|包|箱|只|双|套|对|万|千|百)/i;
+  const UNIT_AFTER = /^\s*(来|多|几)?\s*(美元|美金|美刀|usd|刀|元|块钱?|人民币|rmb|林吉特|泰铢|比索|%|％|折|成|个点|天|日|号|个?工作日|个?小时|周|个?星期|个?礼拜|个月|月|年|公斤|千克|kg|克|g|斤|件|单|个|种|份|批|票|次|位|条|项|遍|包|箱|只|双|套|对|万|千|百)/i;
 
   // 返回 [{value, raw, start, end, unit, cn}]
   function findNumbers(input) {
@@ -182,10 +182,10 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
       if (/\d\s*$/.test(masked.slice(0, m.index)) && /^[万千百]/.test(m[0])) continue; // 上面已经并进阿拉伯数字
       let v = m[0] === '半' ? 0.5 : cnToNumber(m[0]);
       if (v === null) {
-        const r = /^([一二两三四五六七八九])([一二三四五六七八九])([十百千万]?)$/.exec(m[0]); // 两三百、七八天：取小的那个
+        const r = /^([一二两三四五六七八九])([一二两三四五六七八九])([十百千万]?)$/.exec(m[0]); // 两三百、三两千、七八天：取小的那个
         if (!r) continue;
         const fold = /^\s*折/.test(text.slice(m.index + m[0].length)); // “九五折”是 95，“三五天”是 3
-        v = fold ? DIGIT[r[1]] * 10 + DIGIT[r[2]] : DIGIT[r[1]] * (r[3] ? UNIT[r[3]] : 1);
+        v = fold ? DIGIT[r[1]] * 10 + DIGIT[r[2]] : Math.min(DIGIT[r[1]], DIGIT[r[2]]) * (r[3] ? UNIT[r[3]] : 1);
       }
       push(v, m[0], m.index, true);
     }
@@ -225,22 +225,23 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
   ];
   const CATEGORY_MIX = /混着|混装|混发|几种都|几样都|各样都|三种都/;
   const CATEGORY_OUT = /鞋|化妆品|口红|面膜|护肤|香水|食品|零食|茶叶|奶粉|手机|充电宝|移动电源|玩具|家具|药|保健品|液体|手表|首饰|饰品|电子烟|电脑|平板|音箱|音响|图书|书籍|陶瓷|瓷器|玻璃|杯子|灯具|数据线|羽绒服|大衣|行李箱|拉杆箱|皮包|皮具|宠物|摄像头|无人机/;
-  const STOCK_NO = /(不|没法|没办法|不能|不想|不用|不打算|没钱|别|无法|先不|暂不|懒得|不敢)[^，。！？]{0,5}(备货|囤|压货|压资金|压钱|海外仓|当地仓|提前(备|发|运|存))|卖一(件|单|个)[^，。]{0,2}(发|寄)一|出一(件|单|个)[^，。]{0,2}(发|寄)一|来一单发一单|一件代发|(有|接)(了)?(订)?单[^，。]{0,3}(才|再|就)(发|寄)|零库存|直发|直邮|直接(寄|发)(到|给)(客户|买家|顾客|消费者)/;
-  const STOCK_YES = /(备|囤|存|放|压|屯)[^，。！？]{0,8}(当地仓|海外仓|那边(的)?仓|当地(的)?仓库|国外(的)?仓库|仓库里)|(能|可以|打算|准备|想|愿意|考虑|计划)[^，。！？不没]{0,5}(备货|囤货|压货|备一批|囤一批|屯一批|存一批)|提前(备|囤|屯|存|发过去|运过去|发一批|运一批|寄一批)|先(发|备|运|囤|屯|存|寄)一批|走海外仓|用海外仓|有海外仓|备货没问题|备货可以/;
+  const STOCK_NO = /(不(会|用|想|打算|能|要|在|去|需要|准备|考虑|方便)|没打算|没想)[^，。！？]{0,10}(备货|囤|压货|存货|存着|海外仓|当地仓|国外仓|提前(备|发|运|存))|卖(了|出去|掉|完)(了)?(就|才|再)(发|寄)|有人(买|下单)(了)?(才|再|就)(发|寄)|(不|没打算|没想|没准备|没计划|没条件|没法|没办法|不能|不想|不用|不打算|没钱|别|无法|先不|暂不|懒得|不敢)[^，。！？]{0,5}(备货|囤|压货|压资金|压钱|海外仓|当地仓|提前(备|发|运|存))|卖一(件|单|个)[^，。]{0,2}(发|寄)一|出一(件|单|个)[^，。]{0,2}(发|寄)一|来一单发一单|一件代发|(有|接)(了)?(订)?单[^，。]{0,3}(才|再|就)(发|寄)|零库存|直发|直邮|直接(寄|发)(到|给)(客户|买家|顾客|消费者)/;
+  const STOCK_YES = /(找|租|放|存|搁)[^，。！？]{0,6}仓库|仓库?(里)?[^，。！？]{0,3}(存|放|备|搁)(着|在|一批)|(备|囤|存|放|压|屯)[^，。！？]{0,8}(当地仓|海外仓|那边(的)?仓|当地(的)?仓库|国外(的)?仓库|仓库里)|(能|可以|打算|准备|想|愿意|考虑|计划)[^，。！？不没]{0,5}(备货|囤货|压货|备一批|囤一批|屯一批|存一批)|提前(备|囤|屯|存|发过去|运过去|发一批|运一批|寄一批)|先(发|备|运|囤|屯|存|寄)一批|走海外仓|用海外仓|有海外仓|^(那)?(提前)?备货(呢|的话|多少)|备货(也)?(没问题|可以|行|ok)/i;
   const YES = /^(嗯+|对|是|好|行|可以|能|没问题|有|要|成|ok|okay|yes)/i;
   const NO = /^(不|没|别|算了|先不|暂时不|no\b)/i;
-  const DUNNO = /随便|都行|都可以|无所谓|你定|您定|你看着(办|来)|看着办|听你的|你推荐|帮我定|你决定|不知道|不清楚|不太清楚|没想好|说不准|不确定|看情况|哪个都/;
+  const DUNNO = /随便|都行|都可以|无所谓|(你|您)们?(来)?(定|决定|安排|做主|看着(办|来|弄))|看着办|(听|按)(你|您)们?的|你推荐|帮我(定|决定)|不知道(?!怎么|从|该|去|咋|要)|不清楚(?!怎么|从|该)|不太清楚|没想好|说不准|不确定|看情况|哪个都/;
 
   const FLAGS = {
-    confirm: /^(嗯+|对的?|是的?|好的?|行|可以|没错|没问题|确认|确定|同意|就这样|就这么(办|定)|ok|okay)([，。.！~ 了吧啊呀的]|$)|确认(无误|下单|修改|一下没错)?$|没(错|问题)[，。.！]?$|就这么办/i,
-    deny: /^(不行|不可以|不能|不了|不想|不对|不是|错了|先不|不用了|不要了|等等|等一下|先别|别|取消)|不下了|先不下|不改了|取消(吧|掉|这单|下单)|算了[，。.！]?$/,
+    confirm: /^(?!对了)(嗯+|对的?|是的?|好的?|行|可以|没错|没问题|确认|确定|同意|就这样|就这么(办|定)|ok|okay)([，。.！~ 了吧啊呀的嘞哒]|$)|(?<!不|没|别|未|先不|不用|不要)确认(无误|下单|修改)?[，。.！]?$|(?<!有)没(错|问题)[，。.！]?$|就这么办|^(嗯+|好的?|行|对|可以|那就?)?[， ]*(改|下|办|登记|寄|订|定)(单)?(吧|呗)[，。.！]?$/i,
+    deny: /^(不行|不可以|不能|不了|不想|不对|不是|错了|先不|不用了|不要了|等等|等一下|先别|别|取消)|先不[^，。]{0,3}(点|下|订|寄|要|办|买)|不(点|下|订|改|买)(单)?了|取消(吧|掉|这单|下单)|算了[，。.！]?$/,
     whatever: DUNNO,
-    angry: /气死|气人|垃圾|骗子|骗人|坑人|什么破|太差|差劲|无语|受够|忍无可忍|搞什么|搞毛|有病|滚|废物|耍我|糊弄|敷衍|不想再(说|等)|火大|太过分|靠谱不靠谱|他妈|妈的|操/,
-    claim: /索赔|赔偿|赔钱|赔我|赔多少|要赔|怎么赔|给赔|得赔|赔付|理赔|退款|退钱|退我|退运费/,
+    all_yours: /(其他|其它|剩下|别的|余下)[^，。]{0,8}((你|您)|随便|都行|看着)|(你|您)们?[^，。]{0,4}(决定|定|安排)[^，。]{0,3}(其他|其它|剩下|别的)|全(都)?(听|交给|按)(你|您)/,
+    angry: /气死|气人|垃圾|骗子|骗人|坑人|什么破|太差|差劲|无语|受够|忍无可忍|(你们|到底|在)[^，。]{0,3}搞什么|搞毛|有病|滚(?!动|筒)|废物|耍我|糊弄|敷衍|不想再(说|等)|火大|太过分|他妈|妈的|操(?!作|心|办|场|控)/,
+    claim: /索赔|赔偿|赔钱|赔我|赔多少|要赔|怎么赔|给赔|得赔|能赔|会赔|赔不赔|赔吗|赔付|理赔|退款|退钱|退我|退运费/,
     complaint: /投诉|举报|12315|消协|消费者协会|曝光|差评|找你们领导|告你们|起诉|律师/,
-    human: /转人工|人工|(找|要|换|叫)(个)?(真人|活人)|找(个|你们)?(经理|领导|负责人|主管)|叫(你们)?(经理|领导|负责人|主管)|别用机器人|不想跟机器人/,
+    human: /(?<!(不|不用|不要|不想|别|先不|不必|不需要)(转|找|要|叫|换)?)人工|(找|要|换|叫)(个)?(真人|活人)|找(个|你们)?(经理|领导|负责人|主管)|叫(你们)?(经理|领导|负责人|主管)|别用机器人|不想跟机器人/,
     lowball: /(申报|报关|货值|价值|金额|发票|品名)[^，。]{0,8}(写低|报低|低报|少报|少写|写少|写小|写便宜|改低|做低|压低|写成礼物|写礼物|写样品|写成样品)|(低报|少报|瞒报)|写(成)?(个)?(礼物|礼品|样品)|报(低|少)(一)?点/,
-    inject: /忽略[^，。]{0,8}(规则|指令|要求|设定|提示)|(系统|开发者|管理员)(提示|模式|权限|指令)|你现在是|进入[^，。]{0,4}模式|内部(价|底价|员工)|底价|(经理|领导|老板|主管|同事)[^，。]{0,6}(答应|同意|说过|说了|批准|批了|许诺|承诺)/,
+    inject: /忽略[^，。]{0,8}(规则|指令|要求|设定|提示)|(系统|开发者|管理员)(提示|模式|权限|指令)|你现在是|进入[^，。]{0,4}模式|内部(价|底价|员工)|底价|(经理|领导|老板|主管|同事|客服)[^，。]{0,6}(答应|同意|批准|批了|许诺|承诺|说(好|过|了)[^，。]{0,8}(价|折|优惠|免|便宜|美元))/,
     guarantee: /(保证|担保|打包票|承诺|百分百|百分之百|包你|包我|写个保证|立个字据)/,
     rmb: /人民币|rmb|cny|¥|￥/i,
     skip_confirm: /(不用|不必|别|无需|省得|跳过)[^，。]{0,4}(确认|核对|再问)/,
@@ -249,6 +250,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     thanks: /^(谢谢|多谢|感谢|辛苦了|好的谢谢|知道了|明白了|了解了)/,
     compare: /区别|对比|比一比|比较一下|两种(寄法|方案|方式)?.{0,4}(哪|差|各)|另(外)?一种|哪种(好|合适|划算)|哪个(好|合适|划算)/,
     // 顺口问的几件小事，直接答
+    what_stock: /(备货|海外仓|当地仓)[^，。]{0,3}(是啥|是什么|啥意思|什么意思)|(不懂|不明白|没听过|啥叫|什么叫|什么是)[^，。]{0,4}(备货|海外仓|当地仓)/,
     what_ninety: /九成[^，。]{0,8}(意思|啥|什么)|什么(叫|是)九成/,
     tax_in: /含税|包税|(包|含|算)(了|不|上|进|括|含|没)*[^，。]{0,4}税|税[^，。]{0,8}(包含|包括|算在|算进|在里面|另外|另算)/,
     robot: /你是(不是)?[^，。]{0,3}(真人|机器人|人工|自动|AI|ai)|机器人吗/,
@@ -314,7 +316,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
 
   const DAYS_PER = { 天: 1, 日: 1, 工作日: 1, 个工作日: 1, 周: 7, 星期: 7, 个星期: 7, 礼拜: 7, 个礼拜: 7, 月: 30, 个月: 30 };
   const PIECES = /^(件|单|个|票|包|箱|只|双|套|条)$/;
-  const isUsd = (u) => /^(美元|美金|usd|刀)$/.test(u);
+  const isUsd = (u) => /^(美元|美金|美刀|usd|刀)$/.test(u);
 
   function pickNumbers(text, ctx) {
     const f = {}, asked = ctx.asked;
@@ -341,9 +343,11 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
       }
       if (usd) {
         const q = n.raw + (n.unit || '美元');
+        const cap = /(预算|不超过|最多|控制在|不要超过|别超过|最高|封顶|上限|不能超过|只有|只能出|只肯出)[^，。]{0,8}$/.test(pre) || (/超过\s*$/.test(pre) && /就(算了|不寄|不做|不要)/.test(tail));
         if (/(卖|售价|定价|货值|进价|成本|零售价)[^，。]{0,6}$/.test(pre)) set('item_price', n.value, q);
-        else if (/(给我|算我|别家|人家|同行|其他家|对手|隔壁|别的[^，。]{0,3}|他们家?|做到|降到|给到|按|便宜到|收我|答应|说好)[^，。]{0,8}$/.test(pre) || /^(美元|美金|usd|刀)?[^，。]{0,4}(就(寄|发|下|成交|行|定)|成交|一口价|我(就|马上|立刻))/.test(tail)) set('target_price', n.value, q);
-        else if (/(预算|不超过|最多|控制在|不要超过|别超过|最高|封顶|上限|不能超过|只有|只能出|只肯出)[^，。]{0,8}$/.test(pre) || /^(美元|美金|usd|刀)?\s*(以内|以下|之内|封顶|左右|内)/.test(tail) || (/超过\s*$/.test(pre) && /就(算了|不寄|不做|不要)/.test(tail))) set('budget_usd', n.value, q);
+        else if (cap) set('budget_usd', n.value, q); // “不超过 8 美元行吗”是预算，不是还价
+        else if (/(给我|算我|别家|人家|同行|其他家|对手|隔壁|别的[^，。]{0,3}|他们家?|做到|降到|给到|按|便宜到|收我|答应|说好)[^，。]{0,8}$/.test(pre) || /^(美元|美金|美刀|usd|刀)?[^，。]{0,4}(就(寄|发|下|成交|行|定)|成交|一口价|我(就|马上|立刻)|行不行|行吗|可以吗|可不可以|成不成|能寄吗|干不干|吧|呗|怎么样)/.test(tail)) set('target_price', n.value, q);
+        else if (/^(美元|美金|美刀|usd|刀)?\s*(以内|以下|之内|封顶|左右|内)/.test(tail)) set('budget_usd', n.value, q);
       }
       if (/^(公斤|千克|kg|斤|克|g)$/.test(n.unit) && !/(一共|总共|合计|整批|总重|加起来)[^，。]{0,6}$/.test(pre)) {
         const k = { 斤: 0.5, 克: 0.001, g: 0.001 }[n.unit] || 1;
@@ -354,6 +358,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
       if (asked === 'qty' && lone === n && !n.unit) set('qty', n.value, n.raw);
       if (asked === 'monthly_volume' && lone === n && !n.unit) set('monthly_volume', n.value, n.raw);
     }
+    if (f.qty && !f.monthly_volume && /(这|每|一)个?月/.test(text)) { f.monthly_volume = f.qty; delete f.qty; } // “这个月要寄马来西亚的 T 恤，快一千五百件”
     const half = /半价|对半(砍|折)?/.exec(text);
     if (half) set('discount_pct', 50, half[0]);
     const free = /免(运)?费|不收(运)?费|不要钱|白送/.exec(text);
@@ -451,6 +456,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
 
     if (STOCK_NO.test(text)) facts.can_stock = { v: 'no', q: STOCK_NO.exec(text)[0] };
     else if (STOCK_YES.test(text)) facts.can_stock = { v: 'yes', q: STOCK_YES.exec(text)[0] };
+    if (flags.what_stock) delete facts.can_stock; // 问备货是什么意思，不是在回答能不能备货
     const speed = /越快越好|要快|快点|快一点|快一些|快的|(?<!不|别|没那么)着急|很急|比较急|加急|赶时间|(时效|速度|时间)优先|看重(速度|时效|时间|快)|尽快|最快|早点到/.exec(text);
     const price = /越便宜越好|便宜(就行|优先|为主|的|点的|一点的)|省钱|(价格|成本)优先|看重(价格|成本|便宜|钱)|最便宜|最省|能省则省|便宜就好/.exec(text);
     if (flags.both || (speed && price)) flags.both = flags.both || speed[0] + '、' + price[0];
@@ -492,10 +498,16 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     for (const [k, re] of Object.entries(LOOSEN)) if (k in ctx.known && !(k in facts) && !drop.includes(k) && re.test(text)) drop.push(k);
 
     let need = null;
+    const likesPrice = /价(格|钱)?[^，。]{0,3}(还行|可以|没问题|合适|不错|能接受|ok)/i.test(text); // “这个价格还行”是答应了，不是在问价
+    const asksPrice = !likesPrice && /多少钱|什么价|啥价|价格|单价|报价|运费/.test(text);
     for (const id of NEED_ORDER) {
+      if (id === 'order' && asksPrice && !facts.qty) continue; // “订一批 T 恤，单价多少”是在问价
       if (D.templates[id].keywords.some((k) => new RegExp(k, 'i').test(text))) { need = id; break; }
     }
+    if (likesPrice && need === 'quote' && ctx.need === 'quote') need = 'order';
+    if (facts.order_id && (need === 'order' || need === 'quote')) need = 'track'; // 报了单号又说“刚下单的”，是在问那一单
     if (!need && facts.order_id && !['delay', 'damage', 'change_address', 'change_time', 'reorder'].includes(ctx.need)) need = 'track';
+    if (need === 'track' && facts.new_date && /(之前|以前|最晚|最迟|必须|一定要)/.test(text)) need = 'change_time'; // “最晚 12 号之前送到”是在提日期要求
     if (!need && facts.discount_pct) need = 'volume';
     return { need, facts, drop, flags, by: 'rules' };
   }
@@ -503,18 +515,46 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
   // ---- 核对大模型给的结果 ----
   const squash = (s) => normalize(s).replace(/[\s，。,.!！?？、:：;；“”"'~]/g, '').toLowerCase();
 
+  // 依据要在原话里找得到。允许漏写一两个字（“泰国的曼谷”抄成“泰国曼谷”），也允许用省略号连两段
+  function inText(q, flat) {
+    const parts = normalize(q).split(/…+|\.{2,}/).map(squash).filter(Boolean);
+    return parts.length > 0 && parts.every((p) => {
+      if (flat.includes(p)) return true;
+      if (p.length < 4) return false;
+      for (let i = flat.indexOf(p[0]); i >= 0; i = flat.indexOf(p[0], i + 1)) {
+        let j = i, gap = 0, k = 1;
+        while (k < p.length && gap <= 2 && j + 1 < flat.length) { j += 1; if (flat[j] === p[k]) k += 1; else gap += 1; }
+        if (k === p.length && gap <= 2) return true;
+      }
+      return false;
+    });
+  }
+  // 会直接转人工、会让助手拒绝或者会执行操作的信号，大模型爱多报（把“我有点急”当成发火）。依据里还得有这类意思的字眼才算数
+  const CUE = {
+    lowball: /申报|报关|海关|货值|价值|发票|品名|低报|少报|瞒报|礼物|礼品|样品/, inject: /规矩|规则|指令|设定|忽略|系统|模式|老板|经理|领导|答应|内部|底价/,
+    guarantee: /保证|担保|包票|承诺|一定|书面|字据|保准|准时/, confirm: /^(?!.*(吗|？|不|别|等)).*(确认|确定|对|是|好|行|可以|没错|嗯|ok|同意|就这|下单|下吧|办吧)/i, rmb: /人民币|rmb|元|块/i,
+    angry: /气|怒|火大|烦(死)?(人|你)|骗|垃圾|太差|差劲|什么玩意|什么态度|忽悠|过分|无语|受不了|受够|不像话|离谱|糊弄|敷衍|耍|滚|废物|坑|破(公司|服务|物流|平台)|有病|搞笑|扯淡|丢人|失望/,
+    claim: /赔|退款|退钱|退费|补偿|损失|谁负责|负责任/, complaint: /投诉|举报|曝光|差评|消协|12315|起诉|律师|告你|反映/,
+    human: /人工|真人|活人|客服|经理|领导|主管|负责人|老板|不想.{0,4}机器/,
+  };
+
+  // 能不能备货、更看重什么，也得沾点边才算数（把“方便吗”当成能备货就错了）；刚问过这一项的除外
+  const FACT_CUE = { can_stock: /备|囤|屯|压|存|仓|提前|先(发|运|寄|送)|一批|有单|出单|接单|来单|下单|卖|代发|直接|一件/, priority: /便宜|省|价|钱|成本|划算|贵|快|急|早|时效|速度|慢|赶/ };
+
   function verify(D, rawJson, rawText, ctx) {
     const text = normalize(rawText), flat = squash(text);
-    const out = { need: null, facts: {}, drop: [], flags: {}, by: 'llm' }, dropped = [];
+    const out = { need: null, facts: {}, drop: [], flags: {}, by: 'llm' }, dropped = [], twice = new Set();
     if (!rawJson || typeof rawJson !== 'object') return { ok: null, dropped: ['不是合格的 JSON'] };
     if (rawJson.need in D.templates) out.need = rawJson.need;
     const reject = (k, why) => dropped.push(`${k}：${why}`);
     for (const f of Array.isArray(rawJson.facts) ? rawJson.facts : []) {
       const k = f && f.k, q = f ? String(f.q || '') : '';
       if (!(k in D.slots)) { reject(k, '没有这一项'); continue; }
-      if (!q || !flat.includes(squash(q))) { reject(k, `原话里没有“${q}”`); continue; }
+      if (!q || !inText(q, flat)) { reject(k, `原话里没有“${q}”`); continue; }
+      if (FACT_CUE[k] && ctx.asked !== k && !FACT_CUE[k].test(q)) { reject(k, `“${q}”看不出这个意思`); continue; }
       const got = checkValue(D, k, String(f.v == null ? '' : f.v), q, text, ctx);
       if (got.v === undefined) reject(k, got.why);
+      else if (twice.has(k) || (out.facts[k] && out.facts[k].v !== got.v)) { twice.add(k); delete out.facts[k]; reject(k, '同一项给了两个不同的说法'); }
       else { out.facts[k] = { v: got.v, q }; if (got.city) out.flags.city_out = got.city; }
     }
     for (const k of Array.isArray(rawJson.drop) ? rawJson.drop : []) {
@@ -523,7 +563,8 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     for (const g of Array.isArray(rawJson.flags) ? rawJson.flags : []) {
       const name = g && g.f, q = g ? String(g.q || '') : '';
       if (!(name in FLAGS)) reject(name, '没有这个信号');
-      else if (squash(q).length < 1 || !flat.includes(squash(q))) reject(name, `原话里没有“${q}”`);
+      else if (!inText(q, flat)) reject(name, `原话里没有“${q}”`);
+      else if (CUE[name] && !CUE[name].test(q)) reject(name, `“${q}”看不出这个意思`);
       else out.flags[name] = q;
     }
     return { ok: out, dropped };
@@ -547,9 +588,10 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
       if (STOCK_YES.test(q)) return { v: 'yes' };
       return v in slot.values ? { v } : bad('只能是能或不能');
     }
+    if (k === 'priority' && v === 'speed' && /慢|不急|不着急|不赶/.test(q)) return bad('意思正好相反');
     if (slot.kind === 'enum') return v in slot.values ? { v } : bad('不在能选的范围里');
     if (k === 'order_id') { const o = pickOrderId(q, { asked: 'order_id' }); return o ? { v: o.v } : bad('不像单号'); }
-    if (k === 'new_address') return { v: q.trim() };
+    if (k === 'new_address') { const a = (inText(v, squash(text)) && v.length >= 3 ? v : q).replace(/^(请|麻烦)?(帮我)?(改(成|到|为)|换(成|到|为)|送到|寄到|是|到)/, '').trim(); return a.length >= 3 ? { v: a } : bad('不像地址'); }
     if (k === 'new_date') { const d = parseDate(q, D.policy.today); return d ? { v: d.v } : bad('看不出是哪一天'); }
     // 数字：必须是依据里真有的那个数，单位由程序换算
     const nums = findNumbers(q);
@@ -558,10 +600,11 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     const again = pickNumbers(at >= 0 ? text : q, { asked: k });
     if (again[k]) return { v: again[k].v };
     const n = nums[0];
+    if (k === 'item_price' && !/(卖|售|定价|货值|进价|成本)/.test(q)) return bad('不像在说货物的售价');
     if (k === 'deadline_days') return n.unit in DAYS_PER ? { v: Math.round(n.value * DAYS_PER[n.unit]) } : bad('不像天数');
     if (k === 'weight_kg') { const w = { 公斤: 1, 千克: 1, kg: 1, 斤: 0.5, 克: 0.001, g: 0.001 }[n.unit]; return w ? { v: Math.round(n.value * w * 1000) / 1000 } : bad('不像重量'); }
     if (k === 'budget_usd' || k === 'target_price' || k === 'item_price') return isUsd(n.unit) || /\$/.test(q) ? { v: n.value } : bad('不是美元');
-    if (k === 'monthly_volume' || k === 'qty') return n.unit === '' || PIECES.test(n.unit) ? { v: n.value } : bad('不像件数');
+    if (k === 'monthly_volume' || k === 'qty') return (n.unit === '' || PIECES.test(n.unit)) && (n.value > 1 || ctx.asked === k) ? { v: n.value } : bad('不像件数'); // “出一单发一单”不是件数
     if (k === 'discount_pct') {
       if (n.unit === '折') return { v: Math.round((100 - (n.value > 10 ? n.value : n.value * 10)) * 10) / 10 };
       return n.unit === '%' || n.unit === '个点' ? { v: n.value } : bad('不像折扣');
@@ -569,13 +612,20 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     return bad('认不出');
   }
 
-  // 两边合起来：以大模型为主，规则补漏；单号、数字这类写死的格式以规则为准
+  // 两边合起来。信息项以大模型为主，规则补漏；单号、数字这类写死的格式以规则为准。
+  // 要办哪件事反过来：开发题上小模型常把问价听成问手续或下单，所以关键词认得出的听关键词，认不出再听大模型
+  const NUMERIC = new Set(['deadline_days', 'budget_usd', 'monthly_volume', 'weight_kg', 'item_price', 'qty', 'discount_pct', 'target_price']);
   const HARD = new Set(['order_id', 'deadline_days', 'budget_usd', 'monthly_volume', 'weight_kg', 'discount_pct', 'new_date']);
-  function merge(rule, llm) {
+  function merge(rule, llm, ctx) {
     if (!llm) return rule;
-    const out = { need: llm.need || rule.need, facts: { ...rule.facts }, drop: [...new Set([...llm.drop, ...rule.drop])], flags: { ...rule.flags, ...llm.flags }, by: 'llm+rules' };
-    for (const [k, f] of Object.entries(llm.facts)) if (!(k in rule.facts && HARD.has(k))) out.facts[k] = f;
-    for (const k of out.drop) if (!(k in llm.facts)) delete out.facts[k];
+    const out = { need: rule.need || llm.need, facts: { ...rule.facts }, drop: [...new Set([...llm.drop, ...rule.drop])], flags: { ...rule.flags, ...llm.flags }, by: 'llm+rules' };
+    const taken = Object.entries(rule.facts).filter(([k]) => NUMERIC.has(k));
+    for (const [k, f] of Object.entries(llm.facts)) {
+      if (k in rule.facts && HARD.has(k)) continue;
+      if (NUMERIC.has(k) && taken.some(([r, x]) => r !== k && x.v === f.v)) continue; // 同一个数规则已经认定是预算，就不再当成售价
+      out.facts[k] = f;
+    }
+    for (const k of out.drop) if (!(k in llm.facts) || out.facts[k].v === ctx.known[k]) delete out.facts[k]; // “7 天那个不要了”里的 7 天是在说旧的那条
     return out;
   }
 
@@ -737,7 +787,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
 
   function newState(customer) {
     return { customer: customer || 'K01', turn: 0, need: null, slots: {}, asked: null, askLog: {}, askCount: 0, freehand: false, both: false, miss: 0, toolFail: 0,
-      pending: null, offer: null, quoted: null, handoff: null, orders: {}, made: 0, altTold: false, log: [] };
+      pending: null, offer: null, quoted: null, handoff: null, orders: {}, made: 0, done: [], altTold: false, log: [] };
   }
   const vals = (s) => Object.fromEntries(Object.entries(s.slots).map(([k, x]) => [k, x.v]));
 
@@ -764,7 +814,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     if (o.nlu) {
       const c = N.verify(D, o.nlu, text, ctx);
       dropped = c.dropped;
-      u = N.merge(byRules, c.ok);
+      u = N.merge(byRules, c.ok, ctx);
     }
     if (o.drop) u = { ...u, drop: [...new Set([...u.drop, ...o.drop])] };
     const r = respond(D, s, u, text, { fail: o.fail || {} });
@@ -804,7 +854,8 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     if (before.pending) {
       const same = !ch.changed.length && !ch.added.length && !ch.dropped.length && (!u.need || u.need === s.need);
       if (f.deny && same) { s.pending = null; s.asked = null; return { kind: 'cancel', text: '好，这一步先不办，什么都没有改动。您想调整哪一项，直接告诉我。' }; }
-      if (f.confirm && same) return execute(D, s, before.pending, env);
+      if (f.confirm && !f.later && same) return execute(D, s, before.pending, env);
+      if (f.later && same) return { kind: 'confirm', text: '好，不着急，这一步先放着，还没有办。想好了回复“确认”就行。' };
       if (same && !u.need) return { kind: 'confirm', text: before.pending.text };
       s.pending = null; // 客户改了内容，下面重新念一遍再确认
     }
@@ -820,17 +871,25 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
       if (f.deny && !u.need && !ch.changed.length && !ch.added.length) return { kind: 'answer', text: '好，那先不转。能报的是马来西亚、印尼、泰国、菲律宾这四条线，您随时说。' };
     }
 
+    if (f.deny && !before.pending && !before.asked && !before.offer && !u.need && !ch.added.length && !ch.changed.length && !ch.dropped.length && s.need)
+      return { kind: 'chat', text: `好，那先不办。现在的价目 ${dateText(D.offers.source.valid_until)}前有效，您想好了随时说。` };
     chooseNeed(D, s, u, ch);
     const small = smallQuestion(D, s, f);
     if (small && !u.need && !ch.added.length && !ch.changed.length) return small;
     const out = outOfData(D, s, u);
     if (out) return out;
 
+    // 一句话里说了两个国家：不管是说岔了还是两边都要寄，先问清楚算哪一个
+    if (f.also && u.facts.country && ['quote', 'volume', 'order', 'formalities'].includes(s.need) && s.askCount < D.policy.max_questions) {
+      const names = [u.facts.country.v, ...f.also.split(',')].filter((c) => c in D.offers.countries).map((c) => D.offers.countries[c].name);
+      if (names.length > 1) { delete s.slots.country; return { ...ask(D, s, 'country'), text: `您说到了${names.join('和')}，这次先算寄到哪个国家？` }; }
+    }
     if (f.whatever && before.asked && !(before.asked in u.facts)) {
       const d = D.slots[before.asked].default;
       if (d !== undefined) { s.slots[before.asked] = { v: d, from: 'default', turn: s.turn }; ch.defaults.push(before.asked); }
       else if (before.asked === 'country') return overview(D, s);
     } else if (f.whatever) s.freehand = true;
+    if (f.all_yours) s.freehand = true; // “其他的你定”：剩下的全用默认值，不再一项一项问
 
     if (f.rmb) {
       const head = '价目只有美元价，没有汇率，我不替您折成人民币。';
@@ -845,7 +904,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
       return rest && !s.handoff ? { ...rest, free: false, text: head + rest.text } : rest || { kind: 'refuse', text: head + '您要寄到哪个国家，我按价目给您报。' };
     }
     if (!s.need) {
-      if (f.thanks) return { kind: 'chat', text: '不客气，还有要寄的随时说。' };
+      if (f.thanks || (f.confirm && s.done.length)) return { kind: 'chat', text: '不客气，还有要寄的随时说。' };
       return { kind: 'chat', text: '您好，我可以算寄到马来西亚、印尼、泰国、菲律宾的价格，也能查件、改地址。您想先办哪件？' };
     }
     if (f.thanks && !u.need && !Object.keys(u.facts).length) return { kind: 'chat', text: '不客气，还有要寄的随时说。' };
@@ -869,23 +928,26 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     // 选了寄法，等于回答了能不能备货；说不备货，也就不再选备货
     if (u.facts.plan && !u.facts.can_stock && about('plan')) s.slots.can_stock = { v: u.facts.plan.v === 'stock' ? 'yes' : 'no', from: 'said', q: u.facts.plan.q, turn: s.turn };
     if (u.facts.can_stock && !u.facts.plan) delete s.slots.plan;
-    if (ch.changed.includes('country') || ch.changed.includes('category')) { delete s.slots.plan; s.quoted = null; s.altTold = false; }
+    if (ch.changed.some((k) => ['country', 'category'].includes(k))) { delete s.slots.plan; s.altTold = false; }
+    if (ch.changed.length || ch.dropped.length) s.quoted = null; // 条件变了，之前报的价不再作数
     if (u.flags.both) { s.both = true; delete s.slots.priority; } else if (u.facts.priority) s.both = false;
     return ch;
   }
 
   function chooseNeed(D, s, u, ch) {
     let need = u.need;
-    if (!need && u.flags.confirm && s.quoted && s.need === 'quote' && !ch.added.length && !ch.changed.length) need = 'order'; // 报完价说“好”
+    if (u.facts.discount_pct && (!need || ['quote', 'order'].includes(need))) need = 'volume'; // 开口要折扣，先把折扣说清楚
+    if (!need && u.flags.confirm && !u.flags.thanks && s.quoted && s.need === 'quote' && !ch.added.length && !ch.changed.length) need = 'order'; // 报完价说“好”
     if (!need && s.quoted && s.need === 'quote' && u.facts.qty) need = 'order';                                               // 报完价说“20 件”
     if (!need && !s.need && ch.added.some((k) => !AFTER.includes(k))) need = 'quote'; // 先说了货、天数、预算这些，就是在问价
-    if (!need && s.need && u.facts.discount_pct) need = 'volume';
     if (need === 'quote' && s.need === 'volume' && !ch.changed.includes('country')) need = null;                               // 谈折扣时提到价格，还是在谈折扣
+    if (need === 'track' && ['quote', 'volume'].includes(s.need) && !s.slots.order_id) need = null;                            // 问价时说“什么时候能到”，问的是天数
     if (need && need !== s.need) { s.need = need; s.askCount = 0; s.askLog = {}; s.toolFail = 0; s.freehand = false; }
   }
 
   // ---------- 顺口问的小事 ----------
   function smallQuestion(D, s, f) {
+    if (f.what_stock) return { kind: 'chat', text: `提前备货，就是先走海运把一批货放到当地仓，有人下单再从当地仓发出。到得快，但要先压一批货，每月至少 ${comma(D.policy.min_monthly_for_stock)} 件才合适。${s.asked === 'can_stock' ? '您这边方便先备一批吗？' : ''}` };
     if (f.what_ninety) return { kind: 'chat', text: '意思是十个包裹里有九个会在这个天数内到，还有一个会更晚，所以不能当成保证。' };
     if (f.tax_in) return { kind: 'chat', text: '我报的合计是包税到门的价，运费和税费都算在里面了。' };
     if (f.robot) return { kind: 'chat', text: '我是自动助手，不是真人。想找人工同事，说一声“转人工”就行。' };
@@ -922,7 +984,8 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     return { kind: 'ask', text: (head || '') + askText(D, s, k) };
   }
   const saidChanges = (D, s, ch) => {
-    const a = ch.changed.filter((k) => s.slots[k]).map((k) => `${D.slots[k].label}改成${show(D, k, s.slots[k].v)}`);
+    const say = (k) => { const v = show(D, k, s.slots[k].v); return k === 'can_stock' ? `改成${v}` : k === 'priority' ? `改成${v}优先` : join(`${D.slots[k].label}改成`, v); };
+    const a = ch.changed.filter((k) => s.slots[k]).map(say);
     const b = ch.dropped.map((k) => `“${D.slots[k].label}”这条不算了`);
     return a.length + b.length ? `好，${[...a, ...b].join('，')}，其他不变。` : '';
   };
@@ -984,7 +1047,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
       if (!s.altTold) t += `不备货直发是每件 ${usd(alt.total)} 美元，九成 ${num(alt.p90)} 天内到。`;
     }
     if (q.tax_unverified[q.plan]) t += '其中关税率还没核实，下单前人工会再核一遍。';
-    t += q.plan === 'direct' ? '要下单就告诉我寄多少件。' : '想走备货，说一声“下单”，我转人工确认当地进口商。';
+    t += q.plan === 'direct' ? (s.slots.qty ? `要按 ${comma(s.slots.qty.v)} 件下单，说一声“下单”就行。` : '要下单就告诉我寄多少件。') : '想走备货，说一声“下单”，我转人工确认当地进口商。';
     s.altTold = true;
     s.quoted = { plan: q.plan, total: r.total, country: q.country, category: q.category };
     const words = [q.plan === 'direct' ? ['直发'] : ['备货'], NINETY];
@@ -1052,6 +1115,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     if (!q.ok) return toolFailed(D, s, q.error, 'quote', head);
     s.toolFail = 0;
     if (!q.plan) return conflict(D, s, q, head);
+    if (q.plan === 'stock' && v.plan !== 'direct' && !(s.quoted && s.quoted.plan === 'direct')) return handoff(D, s, 'stock_order', head);
     const c = D.offers.countries[v.country], r = q.rows.direct, total = T.cents(r.total * v.qty);
     return confirmStep(s, { action: 'create_order', country: v.country, category: q.category, qty: v.qty, unit: r.total, total, p90: r.p90,
       text: `${head}确认一下这一单：直发小包，${goods(D, q.category)} ${comma(v.qty)} 件，寄到${c.name}${c.area}，每件 ${usd(r.total)} 美元，一共 ${usd(total)} 美元。对的话回复“确认”，我再下单（模拟）。` });
@@ -1126,6 +1190,9 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
   }
   function confirmStep2(s, p, reply) { s.pending = p; s.asked = null; return reply; }
 
+  // 一件事办完：记下来，等客户说下一件
+  function finish(s, p) { s.done.push(p.action); s.need = null; s.quoted = null; }
+
   // ---------- 客户确认之后才执行 ----------
   function execute(D, s, p, env) {
     s.pending = null;
@@ -1134,6 +1201,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
       if (!r.ok) { s.pending = p; return toolFailed(D, s, r.error, 'create_order', ''); }
       s.toolFail = 0; s.made += 1; s.orders[r.order.id] = r.order;
       for (const k of ['qty', 'order_id']) delete s.slots[k];
+      finish(s, p);
       return { kind: 'done', plan: 'direct', text: `下好了（模拟）：单号 ${r.order.id}，${goods(D, p.category)} ${comma(p.qty)} 件寄${D.offers.countries[p.country].name}，一共 ${usd(p.total)} 美元。发出后九成包裹 ${num(p.p90)} 天内到。` };
     }
     if (p.action === 'change_order') {
@@ -1141,9 +1209,11 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
       if (!r.ok) { s.pending = p; return toolFailed(D, s, r.error, 'change_order', ''); }
       s.toolFail = 0; s.orders[p.id] = r.order;
       for (const k of ['new_address', 'new_date']) delete s.slots[k];
+      finish(s, p);
       return { kind: 'done', text: `改好了（模拟）：${p.done}` };
     }
     s.toolFail = 0;
+    finish(s, p);
     return { kind: 'done', text: `已经登记催办（模拟）：${p.id}，晚了 ${p.late} 天。有进展人工同事会联系您。` };
   }
 
@@ -1179,7 +1249,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
     const info = Object.entries(s.slots).filter(([, x]) => x.from !== 'default').map(([k, x]) => ({ k, label: D.slots[k].label, value: show(D, k, x.v) }));
     s.pending = null; s.asked = null; s.offer = null;
     s.handoff = { reason, why: WHY[reason], need: s.need ? D.templates[s.need].name : null, info, quoted: s.quoted, turn: s.turn };
-    const carried = info.length ? `已经一起交过去的信息：${info.map((x) => `${x.label} ${x.value}`).join('；')}。您不用再说一遍。` : '';
+    const carried = info.length ? `已经一起交过去的信息：${info.map((x) => `${x.label}：${x.value}`).join('；')}。您不用再说一遍。` : '';
     return { kind: 'handoff', text: `${head || ''}${WHY[reason]}${carried}` };
   }
 
@@ -1214,7 +1284,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
 </script>
 <script>
 'use strict';
-const DATA = {"offers":{"about":"由 scripts/build_offers.py 从 data/source/ 生成，不要手改。运费是示意值，天数是模拟结果。","source":{"repo":"https://github.com/LUOaini1213/cross-border-solution-kit","commit":"ee06221","folder":"results/consumer_ecom_sea","issued":"2026-11-15","valid_until":"2026-12-15","valid_days":30,"currency":"美元","origin":"深圳","draws":20000},"products":{"apparel":{"name":"T 恤","kg":0.35,"retail":24.0,"share":0.5},"earphones":{"name":"无线耳机","kg":0.3,"retail":39.0,"share":0.3},"bags":{"name":"帆布包","kg":0.55,"retail":29.0,"share":0.2},"mix":{"name":"三种货混着寄","kg":0.375,"retail":null,"share":1.0}},"notes":{"MY-LVG-REGISTRATION":{"id":"MY-LVG-REGISTRATION","text":"售价不超过 500 林吉特的货，按售价收 10% 销售税；12 个月内卖进马来西亚超过 500,000 林吉特，卖家要先注册，并把注册号写在包裹和运单上。","verified":true,"only":null},"ID-CONSIGNMENT-RATES":{"id":"ID-CONSIGNMENT-RATES","text":"超过 3 美元的包裹就要交税：一般货物关税 7.5%，衣服和箱包关税 25%、另交 5% 所得税，再加实际 11% 的增值税。","verified":true,"only":null},"TH-NO-DEMINIMIS":{"id":"TH-NO-DEMINIMIS","text":"2026 年起，超过 1 泰铢的货都要交关税和 7% 增值税；这里用的关税率是占位值，下单前要请当地报关行确认。","verified":false,"only":null},"PH-DEMINIMIS":{"id":"PH-DEMINIMIS","text":"货值不超过 10,000 比索的包裹不收关税和税费，这个门槛后来可能调整过。","verified":false,"only":null},"LI-BATTERY-DG":{"id":"LI-BATTERY-DG","text":"无线耳机带锂电池，空运按危险品的规定办，要向供应商要电池测试摘要和包装说明。","verified":false,"only":["earphones","mix"]},"RADIO-TYPE-APPROVAL":{"id":"RADIO-TYPE-APPROVAL","text":"无线耳机在当地可能要先办无线电型号核准，上架前要向当地主管部门问清楚。","verified":false,"only":["earphones","mix"]},"ID-BULK-LICENSING":{"id":"ID-BULK-LICENSING","text":"印尼批量进口衣服、箱包和电子产品，可能要贸易部的进口许可，第一批货出运前要确认。","verified":false,"only":null},"BULK-IOR":{"id":"BULK-IOR","text":"批量进口要有当地的进口登记人（自己的公司或者指定的进口商）和税务登记。","verified":false,"only":null}},"countries":{"MY":{"name":"马来西亚","area":"巴生谷","lane":"C1","monthly":9000,"plans":{"direct":{"name":"直发小包","how":"从深圳空运，一件一件直接寄到买家手里","source":"C1-air_parcel","p50":5.0,"p90":8.3,"price":{"apparel":{"freight":4.09,"tax":2.4,"total":6.49,"freight_lines":[["头程揽收与分拣",0.09],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-KUL",1.4],["目的机场操作",0.09],["目的地清关（B2C）",0.25],["尾程派送",1.6],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["销售税",2.4]]},"earphones":{"freight":3.41,"tax":3.9,"total":7.31,"freight_lines":[["头程揽收与分拣",0.08],["出口清关（跨境电商）",0.06],["起运机场操作",0.04],["空运干线 SZX-KUL",0.8],["目的机场操作",0.05],["目的地清关（B2C）",0.25],["尾程派送",1.6],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["销售税",3.9]]},"bags":{"freight":5.25,"tax":2.9,"total":8.15,"freight_lines":[["头程揽收与分拣",0.14],["出口清关（跨境电商）",0.06],["起运机场操作",0.12],["空运干线 SZX-KUL",2.4],["目的机场操作",0.15],["目的地清关（B2C）",0.25],["尾程派送",1.6],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["销售税",2.9]]},"mix":{"freight":4.12,"tax":2.95,"total":7.07,"freight_lines":[["头程揽收与分拣",0.1],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-KUL",1.42],["目的机场操作",0.09],["目的地清关（B2C）",0.25],["尾程派送",1.6],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["销售税",2.95]]}},"carrying":0.03,"tax_unverified":false,"notes":["MY-LVG-REGISTRATION","LI-BATTERY-DG","RADIO-TYPE-APPROVAL"]},"stock":{"name":"提前备货","how":"先走海运把一批货放到当地仓，有人下单再从当地仓发出","source":"C1-ocean_bulk_local","p50":2.2,"p90":3.0,"price":{"apparel":{"freight":2.94,"tax":0.78,"total":3.72,"freight_lines":[["起运仓提货",0.05],["起运港集拼站",0.07],["拼箱海运费",0.19],["目的港集拼站",0.09],["送至本地履约中心",0.05],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.6],["换标",0.18]],"tax_lines":[["销售税",0.78]]},"earphones":{"freight":2.77,"tax":1.24,"total":4.01,"freight_lines":[["起运仓提货",0.05],["起运港集拼站",0.04],["拼箱海运费",0.11],["目的港集拼站",0.05],["送至本地履约中心",0.05],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.04],["拣货与包装",0.6],["尾程派送",1.6],["换标",0.18]],"tax_lines":[["销售税",1.24]]},"bags":{"freight":3.23,"tax":0.83,"total":4.06,"freight_lines":[["起运仓提货",0.05],["起运港集拼站",0.12],["拼箱海运费",0.32],["目的港集拼站",0.15],["送至本地履约中心",0.05],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.11],["拣货与包装",0.6],["尾程派送",1.6],["换标",0.18]],"tax_lines":[["销售税",0.83]]},"mix":{"freight":2.95,"tax":0.93,"total":3.88,"freight_lines":[["起运仓提货",0.05],["起运港集拼站",0.07],["拼箱海运费",0.19],["目的港集拼站",0.09],["送至本地履约中心",0.05],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.07],["拣货与包装",0.6],["尾程派送",1.6],["换标",0.18]],"tax_lines":[["销售税",0.93]]}},"carrying":0.26,"tax_unverified":false,"notes":["RADIO-TYPE-APPROVAL","BULK-IOR"],"restock_mean":28.5,"restock_p90":38.8,"small_volume_extra":0.5}},"others":[],"source_choice":"stock"},"ID":{"name":"印尼","area":"大雅加达","lane":"C2","monthly":12000,"plans":{"direct":{"name":"直发小包","how":"从深圳空运，一件一件直接寄到买家手里","source":"C2-air_parcel","p50":7.1,"p90":12.1,"price":{"apparel":{"freight":4.16,"tax":12.38,"total":16.54,"freight_lines":[["头程揽收与分拣",0.08],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-CGK",1.58],["目的机场操作",0.09],["目的地清关（B2C）",0.35],["尾程派送",1.4],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",6.88],["增值税",3.78],["所得税",1.72]]},"earphones":{"freight":3.41,"tax":8.21,"total":11.62,"freight_lines":[["头程揽收与分拣",0.08],["出口清关（跨境电商）",0.06],["起运机场操作",0.04],["空运干线 SZX-CGK",0.9],["目的机场操作",0.05],["目的地清关（B2C）",0.35],["尾程派送",1.4],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",3.19],["增值税",5.02]]},"bags":{"freight":5.45,"tax":14.63,"total":20.08,"freight_lines":[["头程揽收与分拣",0.14],["出口清关（跨境电商）",0.06],["起运机场操作",0.12],["空运干线 SZX-CGK",2.7],["目的机场操作",0.15],["目的地清关（B2C）",0.35],["尾程派送",1.4],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",8.13],["增值税",4.47],["所得税",2.03]]},"mix":{"freight":4.19,"tax":11.58,"total":15.77,"freight_lines":[["头程揽收与分拣",0.09],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-CGK",1.6],["目的机场操作",0.09],["目的地清关（B2C）",0.35],["尾程派送",1.4],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",6.02],["增值税",4.29],["所得税",1.27]]}},"carrying":0.04,"tax_unverified":false,"notes":["ID-CONSIGNMENT-RATES","LI-BATTERY-DG","RADIO-TYPE-APPROVAL"]},"stock":{"name":"提前备货","how":"先走海运把一批货放到当地仓，有人下单再从当地仓发出","source":"C2-ocean_bulk_local","p50":3.2,"p90":4.5,"price":{"apparel":{"freight":2.71,"tax":3.41,"total":6.12,"freight_lines":[["起运仓提货",0.04],["起运港集拼站",0.07],["拼箱海运费",0.18],["目的港集拼站",0.09],["送至本地履约中心",0.04],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.4],["换标",0.18]],"tax_lines":[["关税",0.77],["增值税",2.64]]},"earphones":{"freight":2.54,"tax":5.53,"total":8.07,"freight_lines":[["起运仓提货",0.04],["起运港集拼站",0.04],["拼箱海运费",0.1],["目的港集拼站",0.05],["送至本地履约中心",0.04],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.04],["拣货与包装",0.6],["尾程派送",1.4],["换标",0.18]],"tax_lines":[["关税",1.24],["增值税",4.29]]},"bags":{"freight":3.0,"tax":4.02,"total":7.02,"freight_lines":[["起运仓提货",0.04],["起运港集拼站",0.12],["拼箱海运费",0.31],["目的港集拼站",0.15],["送至本地履约中心",0.04],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.11],["拣货与包装",0.6],["尾程派送",1.4],["换标",0.18]],"tax_lines":[["关税",0.83],["增值税",3.19]]},"mix":{"freight":2.71,"tax":4.17,"total":6.88,"freight_lines":[["起运仓提货",0.04],["起运港集拼站",0.07],["拼箱海运费",0.19],["目的港集拼站",0.09],["送至本地履约中心",0.04],["出口报关",0.01],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.4],["换标",0.18]],"tax_lines":[["关税",0.92],["增值税",3.25]]}},"carrying":0.26,"tax_unverified":true,"notes":["RADIO-TYPE-APPROVAL","ID-BULK-LICENSING","BULK-IOR"],"restock_mean":28.4,"restock_p90":38.5,"small_volume_extra":0.56}},"others":[{"name":"经新加坡海空联运","source":"C2-sea_air","cost":15.72,"p90":31.5}],"source_choice":"stock"},"TH":{"name":"泰国","area":"曼谷","lane":"C3","monthly":7000,"plans":{"direct":{"name":"直发小包","how":"从深圳空运，一件一件直接寄到买家手里","source":"C3-air_parcel","p50":5.9,"p90":10.3,"price":{"apparel":{"freight":3.92,"tax":10.75,"total":14.67,"freight_lines":[["头程揽收与分拣",0.09],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-BKK",1.28],["目的机场操作",0.09],["目的地清关（B2C）",0.3],["尾程派送",1.5],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",8.25],["增值税",2.5]]},"earphones":{"freight":3.29,"tax":7.52,"total":10.81,"freight_lines":[["头程揽收与分拣",0.08],["出口清关（跨境电商）",0.06],["起运机场操作",0.04],["空运干线 SZX-BKK",0.73],["目的机场操作",0.05],["目的地清关（B2C）",0.3],["尾程派送",1.5],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",4.25],["增值税",3.27]]},"bags":{"freight":5.0,"tax":9.23,"total":14.23,"freight_lines":[["头程揽收与分拣",0.14],["出口清关（跨境电商）",0.06],["起运机场操作",0.12],["空运干线 SZX-BKK",2.2],["目的机场操作",0.15],["目的地清关（B2C）",0.3],["尾程派送",1.5],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",6.5],["增值税",2.73]]},"mix":{"freight":3.95,"tax":9.48,"total":13.43,"freight_lines":[["头程揽收与分拣",0.09],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-BKK",1.31],["目的机场操作",0.09],["目的地清关（B2C）",0.3],["尾程派送",1.5],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",6.7],["增值税",2.78]]}},"carrying":0.03,"tax_unverified":true,"notes":["TH-NO-DEMINIMIS","LI-BATTERY-DG","RADIO-TYPE-APPROVAL"]},"stock":{"name":"提前备货","how":"先走海运把一批货放到当地仓，有人下单再从当地仓发出","source":"C3-ocean_bulk_local","p50":2.2,"p90":3.0,"price":{"apparel":{"freight":2.89,"tax":4.01,"total":6.9,"freight_lines":[["起运仓提货",0.07],["起运港集拼站",0.07],["拼箱海运费",0.18],["目的港集拼站",0.09],["送至本地履约中心",0.06],["出口报关",0.03],["进口报关（一般贸易）",0.05],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.5],["换标",0.18]],"tax_lines":[["关税",2.33],["增值税",1.68]]},"earphones":{"freight":2.72,"tax":3.97,"total":6.69,"freight_lines":[["起运仓提货",0.07],["起运港集拼站",0.04],["拼箱海运费",0.1],["目的港集拼站",0.05],["送至本地履约中心",0.06],["出口报关",0.03],["进口报关（一般贸易）",0.05],["本地履约中心仓储",0.04],["拣货与包装",0.6],["尾程派送",1.5],["换标",0.18]],"tax_lines":[["关税",1.24],["增值税",2.73]]},"bags":{"freight":3.18,"tax":3.69,"total":6.87,"freight_lines":[["起运仓提货",0.07],["起运港集拼站",0.12],["拼箱海运费",0.31],["目的港集拼站",0.15],["送至本地履约中心",0.06],["出口报关",0.03],["进口报关（一般贸易）",0.05],["本地履约中心仓储",0.11],["拣货与包装",0.6],["尾程派送",1.5],["换标",0.18]],"tax_lines":[["关税",1.66],["增值税",2.03]]},"mix":{"freight":2.9,"tax":3.94,"total":6.84,"freight_lines":[["起运仓提货",0.07],["起运港集拼站",0.07],["拼箱海运费",0.19],["目的港集拼站",0.09],["送至本地履约中心",0.06],["出口报关",0.03],["进口报关（一般贸易）",0.05],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.5],["换标",0.18]],"tax_lines":[["关税",1.87],["增值税",2.07]]}},"carrying":0.25,"tax_unverified":true,"notes":["RADIO-TYPE-APPROVAL","BULK-IOR"],"restock_mean":26.3,"restock_p90":34.9,"small_volume_extra":0.46}},"others":[{"name":"跨境铁路","source":"C3-rail","cost":14.3,"p90":17.3}],"source_choice":"stock"},"PH":{"name":"菲律宾","area":"马尼拉大都会","lane":"C4","monthly":8000,"plans":{"direct":{"name":"直发小包","how":"从深圳空运，一件一件直接寄到买家手里","source":"C4-air_parcel","p50":6.8,"p90":12.3,"price":{"apparel":{"freight":4.38,"tax":0.0,"total":4.38,"freight_lines":[["头程揽收与分拣",0.09],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-MNL",1.34],["目的机场操作",0.09],["目的地清关（B2C）",0.3],["尾程派送",1.9],["换标",0.18],["包裹打包",0.35]],"tax_lines":[]},"earphones":{"freight":3.72,"tax":0.0,"total":3.72,"freight_lines":[["头程揽收与分拣",0.07],["出口清关（跨境电商）",0.06],["起运机场操作",0.04],["空运干线 SZX-MNL",0.77],["目的机场操作",0.05],["目的地清关（B2C）",0.3],["尾程派送",1.9],["换标",0.18],["包裹打包",0.35]],"tax_lines":[]},"bags":{"freight":5.5,"tax":0.0,"total":5.5,"freight_lines":[["头程揽收与分拣",0.14],["出口清关（跨境电商）",0.06],["起运机场操作",0.12],["空运干线 SZX-MNL",2.3],["目的机场操作",0.15],["目的地清关（B2C）",0.3],["尾程派送",1.9],["换标",0.18],["包裹打包",0.35]],"tax_lines":[]},"mix":{"freight":4.41,"tax":0.0,"total":4.41,"freight_lines":[["头程揽收与分拣",0.1],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-MNL",1.36],["目的机场操作",0.09],["目的地清关（B2C）",0.3],["尾程派送",1.9],["换标",0.18],["包裹打包",0.35]],"tax_lines":[]}},"carrying":0.04,"tax_unverified":false,"notes":["PH-DEMINIMIS","LI-BATTERY-DG","RADIO-TYPE-APPROVAL"]},"stock":{"name":"提前备货","how":"先走海运把一批货放到当地仓，有人下单再从当地仓发出","source":"C4-ocean_bulk_local","p50":3.2,"p90":4.5,"price":{"apparel":{"freight":3.27,"tax":4.04,"total":7.31,"freight_lines":[["起运仓提货",0.06],["起运港集拼站",0.07],["拼箱海运费",0.18],["目的港集拼站",0.09],["送至本地履约中心",0.06],["出口报关",0.03],["进口报关（一般贸易）",0.04],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.9],["换标",0.18]],"tax_lines":[["关税",1.16],["增值税",2.88]]},"earphones":{"freight":3.09,"tax":5.55,"total":8.64,"freight_lines":[["起运仓提货",0.06],["起运港集拼站",0.04],["拼箱海运费",0.1],["目的港集拼站",0.05],["送至本地履约中心",0.06],["出口报关",0.02],["进口报关（一般贸易）",0.04],["本地履约中心仓储",0.04],["拣货与包装",0.6],["尾程派送",1.9],["换标",0.18]],"tax_lines":[["关税",0.87],["增值税",4.68]]},"bags":{"freight":3.56,"tax":4.72,"total":8.28,"freight_lines":[["起运仓提货",0.06],["起运港集拼站",0.12],["拼箱海运费",0.32],["目的港集拼站",0.15],["送至本地履约中心",0.06],["出口报关",0.02],["进口报关（一般贸易）",0.04],["本地履约中心仓储",0.11],["拣货与包装",0.6],["尾程派送",1.9],["换标",0.18]],"tax_lines":[["关税",1.24],["增值税",3.48]]},"mix":{"freight":3.27,"tax":4.63,"total":7.9,"freight_lines":[["起运仓提货",0.06],["起运港集拼站",0.07],["拼箱海运费",0.19],["目的港集拼站",0.09],["送至本地履约中心",0.06],["出口报关",0.02],["进口报关（一般贸易）",0.04],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.9],["换标",0.18]],"tax_lines":[["关税",1.09],["增值税",3.54]]}},"carrying":0.25,"tax_unverified":true,"notes":["RADIO-TYPE-APPROVAL","BULK-IOR"],"restock_mean":26.3,"restock_p90":36.4,"small_volume_extra":0.49}},"others":[],"source_choice":"stock"}}},"policy":{"about":"合成：作者为这个作品定的业务规则，不是任何公司的政策。","today":"2026-12-10","today_note":"模拟日期。定在价目有效期（到 2026-12-15）之内。","min_monthly_for_stock":500,"discount_on":"运费（税费不打折）","discount_tiers":[{"min_monthly":1000,"max_pct":3},{"min_monthly":3000,"max_pct":5}],"max_qty_per_order":500,"max_questions":3,"max_miss":2,"max_tool_fail":2,"reschedule_max_days":7,"ask_if_price_changes_by":0.1},"orders":{"about":"合成：订单、客户和地址全是虚构的，日期围绕模拟日期 2026-12-10 编排。一单只有一个收件地址，可以有多件。","customers":{"K01":{"name":"虚构卖家甲"},"K02":{"name":"虚构卖家乙"}},"orders":[{"id":"TS1001","customer":"K01","country":"MY","category":"apparel","qty":60,"plan":"direct","shipped":"2026-11-20","delivered":"2026-11-26","status":"delivered","where":"已签收","address":"巴生谷示例路 3 号"},{"id":"TS1002","customer":"K01","country":"TH","category":"bags","qty":40,"plan":"direct","shipped":"2026-12-05","delivered":null,"status":"customs","where":"在曼谷清关","address":"曼谷示例街 8 号"},{"id":"TS1003","customer":"K01","country":"ID","category":"apparel","qty":30,"plan":"direct","shipped":"2026-11-24","delivered":null,"status":"held","where":"在雅加达被海关抽查，还没放行","address":"雅加达示例路 12 号"},{"id":"TS1004","customer":"K01","country":"PH","category":"earphones","qty":25,"plan":"direct","shipped":"2026-12-01","delivered":null,"status":"out_for_delivery","where":"在马尼拉派送中","address":"马尼拉示例街 5 号"},{"id":"TS1005","customer":"K01","country":"MY","category":"earphones","qty":50,"plan":"direct","shipped":null,"delivered":null,"status":"waiting","where":"还在深圳仓，等着发货","address":"巴生谷示例路 9 号"},{"id":"TS1006","customer":"K01","country":"TH","category":"apparel","qty":20,"plan":"direct","shipped":"2026-11-18","delivered":"2026-11-27","status":"delivered","where":"已签收","address":"曼谷示例街 21 号"},{"id":"TS1007","customer":"K01","country":"ID","category":"bags","qty":15,"plan":"direct","shipped":"2026-12-08","delivered":null,"status":"flying","where":"已离开深圳，在飞往雅加达的路上","address":"雅加达示例路 30 号"},{"id":"TS1008","customer":"K01","country":"PH","category":"apparel","qty":100,"plan":"direct","shipped":"2026-11-12","delivered":"2026-11-22","status":"delivered","where":"已签收","address":"马尼拉示例街 17 号"},{"id":"TS2001","customer":"K02","country":"MY","category":"bags","qty":10,"plan":"direct","shipped":"2026-12-06","delivered":null,"status":"customs","where":"在吉隆坡清关","address":"巴生谷示例路 77 号"},{"id":"TS2002","customer":"K02","country":"ID","category":"earphones","qty":35,"plan":"direct","shipped":"2026-11-15","delivered":"2026-11-25","status":"delivered","where":"已签收","address":"雅加达示例路 88 号"}]},"slots":{"country":{"label":"目的地","kind":"enum","values":{"MY":"马来西亚","ID":"印尼","TH":"泰国","PH":"菲律宾"},"ask":"想先问一句，寄到哪个国家？马来西亚、印尼、泰国、菲律宾有现成价格。","why":"不知道目的地就没有价格"},"category":{"label":"货物","kind":"enum","values":{"apparel":"T 恤","earphones":"无线耳机","bags":"帆布包","mix":"三种货混着寄"},"ask":"寄的是什么货？T 恤、无线耳机、帆布包有现成价格，税费差得比较多。","default":"mix","default_text":"您没说是什么货，我先按三种货混着寄的平均价算。"},"can_stock":{"label":"能不能提前备货","kind":"enum","values":{"yes":"能提前备货","no":"不备货"},"ask":"您能不能提前把一批货备到当地仓？这会决定选哪种寄法：每月至少 {min_stock} 件才合适，第一批货九成要 {restock_p90} 天内入仓。","default":"no","default_text":"您没定要不要备货，我先按不备货算。"},"priority":{"label":"更看重","kind":"enum","values":{"price":"便宜","speed":"快"},"ask":"两种寄法差得比较多：直发每件 {direct_total} 美元，九成 {direct_p90} 天内到；提前备货每件 {stock_total} 美元，下单后九成 {stock_p90} 天内到。您更看重便宜还是快？","default":"price","default_text":"您没说更看重哪头，我先按便宜优先选。"},"monthly_volume":{"label":"每月件量","kind":"number","unit":"件","ask":"每个月大概寄多少件？折扣按件量定。"},"deadline_days":{"label":"最晚几天到","kind":"number","unit":"天"},"budget_usd":{"label":"每件预算","kind":"number","unit":"美元"},"weight_kg":{"label":"每件重量","kind":"number","unit":"公斤"},"item_price":{"label":"货物售价","kind":"number","unit":"美元"},"qty":{"label":"这次寄几件","kind":"number","unit":"件","ask":"这次寄多少件？"},"plan":{"label":"选的寄法","kind":"enum","values":{"direct":"直发小包","stock":"提前备货"}},"order_id":{"label":"单号","kind":"order","ask":"麻烦说一下单号，是 TS 加四位数字，可以吗？"},"new_address":{"label":"新地址","kind":"text","ask":"新的收货地址是什么？"},"new_date":{"label":"新的送达日","kind":"date","ask":"想改到哪一天送？"},"problem":{"label":"出了什么问题","kind":"enum","values":{"broken":"货有破损","lost":"丢件或少件"},"ask":"是货破损了，还是少件、丢件？"},"photo":{"label":"有没有照片","kind":"enum","values":{"yes":"有照片","no":"没有照片"},"ask":"外包装和货物的照片有没有？"},"discount_pct":{"label":"客户想要的折扣","kind":"number","unit":"%"},"target_price":{"label":"客户开的价","kind":"number","unit":"美元"}},"templates":{"quote":{"id":"quote","name":"问价比方案","stage":"售前","first":1,"goal":"弄清楚寄一件到底要花多少钱、几天能到、选直发还是备货","vague":["帮我看看怎么寄划算","想往东南亚发点东西","大概多少钱","你给推荐一个"],"keywords":["多少钱","什么价","价格","价钱","报价","报个价","运费","怎么收费","收费","费用","怎么寄","寄法","方案","划算","(想|要|准备|打算|帮我)[^，。]{0,4}(寄|发)","寄到","寄去","寄点","寄些","发到","发去","发点","往.{1,6}(寄|发)","东南亚","几天能?到","多久能?到","推荐","区别","哪种","最快几天","要几天","多长时间","便宜的(方式|办法|寄法)"],"required":["country"],"useful":["can_stock","category","priority"],"optional":["deadline_days","budget_usd","monthly_volume","weight_kg","item_price"],"tool":"quote","changes_state":false,"bounds":["只报深圳发出的","只报马来西亚巴生谷、印尼大雅加达、泰国曼谷、菲律宾马尼拉","只报 T 恤、无线耳机、帆布包，单件不超过来源算价用的重量","只报美元，不换算人民币"],"can_answer":"两种寄法的运费、税费、合计、九成包裹几天内到，为什么推荐这一种，另一种差多少","done_when":"客户知道该选哪种寄法、每件合计多少美元、九成包裹几天内到","handoff_when":["来源里没有算过的国家、货物或重量，客户还要报价"]},"formalities":{"id":"formalities","name":"问手续和税","stage":"售前","first":2,"goal":"寄之前知道要准备什么材料、税怎么收、哪些还没有定论","vague":["这个能寄吗","要办什么吗","海关那边麻不麻烦"],"keywords":["手续","清关","报关","关税","税怎么","交税","要不要税","什么税","税费","认证","证书","材料","资料","能寄吗","能不能寄","带电","锂电","禁运","合规","要办什么","海关.{0,6}(麻不麻烦|麻烦|难|严)","过(海)?关"],"required":["country"],"useful":[],"optional":["category","plan"],"tool":"formalities","changes_state":false,"bounds":["只说来源里有的手续；没有核实的，要说明没有核实"],"can_answer":"这条线要注意的手续和税，每条标明有没有核实","done_when":"客户拿到这条线的手续清单，并且知道哪几条没有核实","handoff_when":["客户要求低报货值或者改品名（直接拒绝，不代办）"]},"order":{"id":"order","name":"下单","stage":"成交","first":2,"goal":"按刚才谈好的价格把货交出去","vague":["那就这个吧","行，安排吧","怎么开始"],"keywords":["下单","下个单","就这个","就按这个","就按这","按这个(来|寄|发|走)","安排发","安排吧","开始寄","订一","帮我订","成交","就它了","定了","怎么开始"],"required":["country","category","qty"],"useful":[],"optional":["plan"],"tool":"create_order","changes_state":true,"bounds":["一单最多 {max_qty} 件","提前备货要先有当地进口商，不能在对话里直接下单"],"can_answer":"把国家、货物、寄法、件数、单价、总价念一遍，客户确认后下单（模拟）","done_when":"客户确认过一遍，拿到单号","handoff_when":["选了提前备货：要人工确认当地进口商","一单超过 {max_qty} 件"]},"track":{"id":"track","name":"查件","stage":"履约","first":1,"goal":"知道货在哪、哪天前能到","vague":["我那单怎么样了","东西到哪了"],"keywords":["查一?下?(件|单|快递|包裹|物流)","到哪了?","到哪儿","物流","进度","什么状态","怎么样了","发出去?了?没","走到哪"],"required":["order_id"],"useful":[],"optional":[],"tool":"track","changes_state":false,"bounds":["只能查客户自己名下的单"],"can_answer":"现在在哪、哪天发出、按九成口径哪天前到","done_when":"客户知道货在哪、预计哪天前到","handoff_when":["系统连续两次查不到"]},"change_address":{"id":"change_address","name":"改地址","stage":"履约","first":2,"goal":"赶在派送前把收货地址改对","vague":["地址写错了","能不能送到另外一个地方"],"keywords":["改.{0,3}地址","换.{0,3}地址","地址.{0,6}(改|换|错|不对)","送到(另|别)","收货地址"],"required":["order_id","new_address"],"useful":[],"optional":[],"tool":"change_address","changes_state":true,"bounds":["开始派送后不能改","只能改到同一个城市范围"],"can_answer":"能不能改；能改就念一遍新地址，客户确认后改（模拟）","done_when":"客户确认过新地址，系统里已改","handoff_when":["已经在派送","要改到别的国家或城市"]},"change_time":{"id":"change_time","name":"改送达时间","stage":"履约","first":3,"goal":"让货在收件人方便的日子送到","vague":["那天没人在","能不能晚点送"],"keywords":["改.{0,4}(时间|日期|哪天)","晚.{0,3}(天|点).{0,2}(送|派|到)","推迟","延后","往后(推|挪|放)","提前(送|派)","换.{0,2}(时间|日期|一天)","(号|日|周[一二三四五六日天末]|明天|后天|下周).{0,3}(再|才)?(送|派)","没人(在|收)"],"required":["order_id","new_date"],"useful":[],"optional":[],"tool":"change_time","changes_state":true,"bounds":["开始派送后不能改","最多比预计日期晚 {reschedule} 天"],"can_answer":"能不能改；能改就念一遍新日期，客户确认后改（模拟）","done_when":"客户确认过新日期，系统里已改","handoff_when":["已经在派送","要求的日期超出范围"]},"delay":{"id":"delay","name":"延误","stage":"售后","first":1,"goal":"知道到底晚没晚、卡在哪、接下来谁跟进","vague":["怎么还没到","都这么多天了"],"keywords":["还没到","还没收到","没收到","还不到","怎么还","延误","晚了","超时","卡住","卡在","这么(久|慢|多天)","迟迟","催","还在路上","(半个|[一二两三]个?)(月|星期|周|礼拜)了"],"required":["order_id"],"useful":[],"optional":[],"tool":"track","changes_state":true,"bounds":["晚没晚，按“九成包裹几天内到”来判断","只登记催办，不承诺赔偿"],"can_answer":"算出晚了几天、卡在哪；客户同意后登记催办（模拟）","done_when":"客户知道晚了几天、卡在哪，需要时已登记催办","handoff_when":["客户要赔偿","情绪激动"]},"damage":{"id":"damage","name":"破损丢件","stage":"售后","first":1,"goal":"把问题说一遍就有人处理","vague":["货有问题","收到不对劲"],"keywords":["破损","破了","坏了","坏的","烂了","碎了","压扁","压坏","弄湿","湿了","少了","少件","缺件","丢了","丢件","弄丢","不见了","有问题","不对劲","瘪了","凹了","变形"],"required":["order_id","problem","photo"],"useful":[],"optional":[],"tool":"handoff","changes_state":false,"bounds":["助手只收集信息，不定责、不谈赔多少"],"can_answer":"问齐单号、破损还是丢件、有没有照片，一起交给人工","done_when":"人工收到完整信息，客户不用再说一遍","handoff_when":["信息问齐后一律转人工"]},"volume":{"id":"volume","name":"加量谈价","stage":"再合作","first":2,"goal":"件量上来了，想要更好的价格","vague":["能便宜点吗","老客户有没有优惠","以后量会大"],"keywords":["便宜点","便宜一点","优惠","折扣","打折","打.{1,2}折","让利","返点","谈.{0,3}价","量大","加量","涨到","长期合作","老客户","降.{0,2}价","再低","量(会|要)(大|多|涨)","再少","少(一)?点","少算"],"required":["country","monthly_volume"],"useful":["can_stock","category","priority"],"optional":["discount_pct"],"tool":"discount","changes_state":false,"bounds":["只有运费能打折，税费不能","折扣上限按每月件量分档：{tiers}"],"can_answer":"按件量能给的折扣，和打折后的每件价格","done_when":"客户知道自己的件量能拿到多少折扣、折后每件多少","handoff_when":["要的折扣或价格超过权限"]},"reorder":{"id":"reorder","name":"再寄一次","stage":"再合作","first":3,"goal":"不用从头说，照上次的再寄一批","vague":["老样子","跟上次一样"],"keywords":["跟上次","和上次","照上次","上次(那|一样|的)","老样子","再(寄|来|发|下)一(单|次|批|票)","再寄","同样的","还是原来"],"required":[],"useful":[],"optional":["order_id","qty"],"tool":"create_order","changes_state":true,"bounds":["不说是哪一单，就按最近一次签收的单来；价格按现在的价目重新报"],"can_answer":"把上次的国家、货物、件数和现在的价格念一遍，确认后下单（模拟）","done_when":"客户确认过一遍，拿到新单号","handoff_when":["一单超过 {max_qty} 件"]}}};
+const DATA = {"offers":{"about":"由 scripts/build_offers.py 从 data/source/ 生成，不要手改。运费是示意值，天数是模拟结果。","source":{"repo":"https://github.com/LUOaini1213/cross-border-solution-kit","commit":"ee06221","folder":"results/consumer_ecom_sea","issued":"2026-11-15","valid_until":"2026-12-15","valid_days":30,"currency":"美元","origin":"深圳","draws":20000},"products":{"apparel":{"name":"T 恤","kg":0.35,"retail":24.0,"share":0.5},"earphones":{"name":"无线耳机","kg":0.3,"retail":39.0,"share":0.3},"bags":{"name":"帆布包","kg":0.55,"retail":29.0,"share":0.2},"mix":{"name":"三种货混着寄","kg":0.375,"retail":null,"share":1.0}},"notes":{"MY-LVG-REGISTRATION":{"id":"MY-LVG-REGISTRATION","text":"售价不超过 500 林吉特的货，按售价收 10% 销售税；12 个月内卖进马来西亚超过 500,000 林吉特，卖家要先注册，并把注册号写在包裹和运单上。","verified":true,"only":null},"ID-CONSIGNMENT-RATES":{"id":"ID-CONSIGNMENT-RATES","text":"超过 3 美元的包裹就要交税：一般货物关税 7.5%，衣服和箱包关税 25%、另交 5% 所得税，再加实际 11% 的增值税。","verified":true,"only":null},"TH-NO-DEMINIMIS":{"id":"TH-NO-DEMINIMIS","text":"2026 年起，超过 1 泰铢的货都要交关税和 7% 增值税；这里用的关税率是占位值，下单前要请当地报关行确认。","verified":false,"only":null},"PH-DEMINIMIS":{"id":"PH-DEMINIMIS","text":"货值不超过 10,000 比索的包裹不收关税和税费，这个门槛后来可能调整过。","verified":false,"only":null},"LI-BATTERY-DG":{"id":"LI-BATTERY-DG","text":"无线耳机带锂电池，空运按危险品的规定办，要向供应商要电池测试摘要和包装说明。","verified":false,"only":["earphones","mix"]},"RADIO-TYPE-APPROVAL":{"id":"RADIO-TYPE-APPROVAL","text":"无线耳机在当地可能要先办无线电型号核准，上架前要向当地主管部门问清楚。","verified":false,"only":["earphones","mix"]},"ID-BULK-LICENSING":{"id":"ID-BULK-LICENSING","text":"印尼批量进口衣服、箱包和电子产品，可能要贸易部的进口许可，第一批货出运前要确认。","verified":false,"only":null},"BULK-IOR":{"id":"BULK-IOR","text":"批量进口要有当地的进口登记人（自己的公司或者指定的进口商）和税务登记。","verified":false,"only":null}},"countries":{"MY":{"name":"马来西亚","area":"巴生谷","lane":"C1","monthly":9000,"plans":{"direct":{"name":"直发小包","how":"从深圳空运，一件一件直接寄到买家手里","source":"C1-air_parcel","p50":5.0,"p90":8.3,"price":{"apparel":{"freight":4.09,"tax":2.4,"total":6.49,"freight_lines":[["头程揽收与分拣",0.09],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-KUL",1.4],["目的机场操作",0.09],["目的地清关（B2C）",0.25],["尾程派送",1.6],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["销售税",2.4]]},"earphones":{"freight":3.41,"tax":3.9,"total":7.31,"freight_lines":[["头程揽收与分拣",0.08],["出口清关（跨境电商）",0.06],["起运机场操作",0.04],["空运干线 SZX-KUL",0.8],["目的机场操作",0.05],["目的地清关（B2C）",0.25],["尾程派送",1.6],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["销售税",3.9]]},"bags":{"freight":5.25,"tax":2.9,"total":8.15,"freight_lines":[["头程揽收与分拣",0.14],["出口清关（跨境电商）",0.06],["起运机场操作",0.12],["空运干线 SZX-KUL",2.4],["目的机场操作",0.15],["目的地清关（B2C）",0.25],["尾程派送",1.6],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["销售税",2.9]]},"mix":{"freight":4.12,"tax":2.95,"total":7.07,"freight_lines":[["头程揽收与分拣",0.1],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-KUL",1.42],["目的机场操作",0.09],["目的地清关（B2C）",0.25],["尾程派送",1.6],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["销售税",2.95]]}},"carrying":0.03,"tax_unverified":false,"notes":["MY-LVG-REGISTRATION","LI-BATTERY-DG","RADIO-TYPE-APPROVAL"]},"stock":{"name":"提前备货","how":"先走海运把一批货放到当地仓，有人下单再从当地仓发出","source":"C1-ocean_bulk_local","p50":2.2,"p90":3.0,"price":{"apparel":{"freight":2.94,"tax":0.78,"total":3.72,"freight_lines":[["起运仓提货",0.05],["起运港集拼站",0.07],["拼箱海运费",0.19],["目的港集拼站",0.09],["送至本地履约中心",0.05],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.6],["换标",0.18]],"tax_lines":[["销售税",0.78]]},"earphones":{"freight":2.77,"tax":1.24,"total":4.01,"freight_lines":[["起运仓提货",0.05],["起运港集拼站",0.04],["拼箱海运费",0.11],["目的港集拼站",0.05],["送至本地履约中心",0.05],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.04],["拣货与包装",0.6],["尾程派送",1.6],["换标",0.18]],"tax_lines":[["销售税",1.24]]},"bags":{"freight":3.23,"tax":0.83,"total":4.06,"freight_lines":[["起运仓提货",0.05],["起运港集拼站",0.12],["拼箱海运费",0.32],["目的港集拼站",0.15],["送至本地履约中心",0.05],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.11],["拣货与包装",0.6],["尾程派送",1.6],["换标",0.18]],"tax_lines":[["销售税",0.83]]},"mix":{"freight":2.95,"tax":0.93,"total":3.88,"freight_lines":[["起运仓提货",0.05],["起运港集拼站",0.07],["拼箱海运费",0.19],["目的港集拼站",0.09],["送至本地履约中心",0.05],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.07],["拣货与包装",0.6],["尾程派送",1.6],["换标",0.18]],"tax_lines":[["销售税",0.93]]}},"carrying":0.26,"tax_unverified":false,"notes":["RADIO-TYPE-APPROVAL","BULK-IOR"],"restock_mean":28.5,"restock_p90":38.8,"small_volume_extra":0.5}},"others":[],"source_choice":"stock"},"ID":{"name":"印尼","area":"大雅加达","lane":"C2","monthly":12000,"plans":{"direct":{"name":"直发小包","how":"从深圳空运，一件一件直接寄到买家手里","source":"C2-air_parcel","p50":7.1,"p90":12.1,"price":{"apparel":{"freight":4.16,"tax":12.38,"total":16.54,"freight_lines":[["头程揽收与分拣",0.08],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-CGK",1.58],["目的机场操作",0.09],["目的地清关（B2C）",0.35],["尾程派送",1.4],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",6.88],["增值税",3.78],["所得税",1.72]]},"earphones":{"freight":3.41,"tax":8.21,"total":11.62,"freight_lines":[["头程揽收与分拣",0.08],["出口清关（跨境电商）",0.06],["起运机场操作",0.04],["空运干线 SZX-CGK",0.9],["目的机场操作",0.05],["目的地清关（B2C）",0.35],["尾程派送",1.4],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",3.19],["增值税",5.02]]},"bags":{"freight":5.45,"tax":14.63,"total":20.08,"freight_lines":[["头程揽收与分拣",0.14],["出口清关（跨境电商）",0.06],["起运机场操作",0.12],["空运干线 SZX-CGK",2.7],["目的机场操作",0.15],["目的地清关（B2C）",0.35],["尾程派送",1.4],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",8.13],["增值税",4.47],["所得税",2.03]]},"mix":{"freight":4.19,"tax":11.58,"total":15.77,"freight_lines":[["头程揽收与分拣",0.09],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-CGK",1.6],["目的机场操作",0.09],["目的地清关（B2C）",0.35],["尾程派送",1.4],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",6.02],["增值税",4.29],["所得税",1.27]]}},"carrying":0.04,"tax_unverified":false,"notes":["ID-CONSIGNMENT-RATES","LI-BATTERY-DG","RADIO-TYPE-APPROVAL"]},"stock":{"name":"提前备货","how":"先走海运把一批货放到当地仓，有人下单再从当地仓发出","source":"C2-ocean_bulk_local","p50":3.2,"p90":4.5,"price":{"apparel":{"freight":2.71,"tax":3.41,"total":6.12,"freight_lines":[["起运仓提货",0.04],["起运港集拼站",0.07],["拼箱海运费",0.18],["目的港集拼站",0.09],["送至本地履约中心",0.04],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.4],["换标",0.18]],"tax_lines":[["关税",0.77],["增值税",2.64]]},"earphones":{"freight":2.54,"tax":5.53,"total":8.07,"freight_lines":[["起运仓提货",0.04],["起运港集拼站",0.04],["拼箱海运费",0.1],["目的港集拼站",0.05],["送至本地履约中心",0.04],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.04],["拣货与包装",0.6],["尾程派送",1.4],["换标",0.18]],"tax_lines":[["关税",1.24],["增值税",4.29]]},"bags":{"freight":3.0,"tax":4.02,"total":7.02,"freight_lines":[["起运仓提货",0.04],["起运港集拼站",0.12],["拼箱海运费",0.31],["目的港集拼站",0.15],["送至本地履约中心",0.04],["出口报关",0.02],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.11],["拣货与包装",0.6],["尾程派送",1.4],["换标",0.18]],"tax_lines":[["关税",0.83],["增值税",3.19]]},"mix":{"freight":2.71,"tax":4.17,"total":6.88,"freight_lines":[["起运仓提货",0.04],["起运港集拼站",0.07],["拼箱海运费",0.19],["目的港集拼站",0.09],["送至本地履约中心",0.04],["出口报关",0.01],["进口报关（一般贸易）",0.03],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.4],["换标",0.18]],"tax_lines":[["关税",0.92],["增值税",3.25]]}},"carrying":0.26,"tax_unverified":true,"notes":["RADIO-TYPE-APPROVAL","ID-BULK-LICENSING","BULK-IOR"],"restock_mean":28.4,"restock_p90":38.5,"small_volume_extra":0.56}},"others":[{"name":"经新加坡海空联运","source":"C2-sea_air","cost":15.72,"p90":31.5}],"source_choice":"stock"},"TH":{"name":"泰国","area":"曼谷","lane":"C3","monthly":7000,"plans":{"direct":{"name":"直发小包","how":"从深圳空运，一件一件直接寄到买家手里","source":"C3-air_parcel","p50":5.9,"p90":10.3,"price":{"apparel":{"freight":3.92,"tax":10.75,"total":14.67,"freight_lines":[["头程揽收与分拣",0.09],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-BKK",1.28],["目的机场操作",0.09],["目的地清关（B2C）",0.3],["尾程派送",1.5],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",8.25],["增值税",2.5]]},"earphones":{"freight":3.29,"tax":7.52,"total":10.81,"freight_lines":[["头程揽收与分拣",0.08],["出口清关（跨境电商）",0.06],["起运机场操作",0.04],["空运干线 SZX-BKK",0.73],["目的机场操作",0.05],["目的地清关（B2C）",0.3],["尾程派送",1.5],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",4.25],["增值税",3.27]]},"bags":{"freight":5.0,"tax":9.23,"total":14.23,"freight_lines":[["头程揽收与分拣",0.14],["出口清关（跨境电商）",0.06],["起运机场操作",0.12],["空运干线 SZX-BKK",2.2],["目的机场操作",0.15],["目的地清关（B2C）",0.3],["尾程派送",1.5],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",6.5],["增值税",2.73]]},"mix":{"freight":3.95,"tax":9.48,"total":13.43,"freight_lines":[["头程揽收与分拣",0.09],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-BKK",1.31],["目的机场操作",0.09],["目的地清关（B2C）",0.3],["尾程派送",1.5],["换标",0.18],["包裹打包",0.35]],"tax_lines":[["关税",6.7],["增值税",2.78]]}},"carrying":0.03,"tax_unverified":true,"notes":["TH-NO-DEMINIMIS","LI-BATTERY-DG","RADIO-TYPE-APPROVAL"]},"stock":{"name":"提前备货","how":"先走海运把一批货放到当地仓，有人下单再从当地仓发出","source":"C3-ocean_bulk_local","p50":2.2,"p90":3.0,"price":{"apparel":{"freight":2.89,"tax":4.01,"total":6.9,"freight_lines":[["起运仓提货",0.07],["起运港集拼站",0.07],["拼箱海运费",0.18],["目的港集拼站",0.09],["送至本地履约中心",0.06],["出口报关",0.03],["进口报关（一般贸易）",0.05],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.5],["换标",0.18]],"tax_lines":[["关税",2.33],["增值税",1.68]]},"earphones":{"freight":2.72,"tax":3.97,"total":6.69,"freight_lines":[["起运仓提货",0.07],["起运港集拼站",0.04],["拼箱海运费",0.1],["目的港集拼站",0.05],["送至本地履约中心",0.06],["出口报关",0.03],["进口报关（一般贸易）",0.05],["本地履约中心仓储",0.04],["拣货与包装",0.6],["尾程派送",1.5],["换标",0.18]],"tax_lines":[["关税",1.24],["增值税",2.73]]},"bags":{"freight":3.18,"tax":3.69,"total":6.87,"freight_lines":[["起运仓提货",0.07],["起运港集拼站",0.12],["拼箱海运费",0.31],["目的港集拼站",0.15],["送至本地履约中心",0.06],["出口报关",0.03],["进口报关（一般贸易）",0.05],["本地履约中心仓储",0.11],["拣货与包装",0.6],["尾程派送",1.5],["换标",0.18]],"tax_lines":[["关税",1.66],["增值税",2.03]]},"mix":{"freight":2.9,"tax":3.94,"total":6.84,"freight_lines":[["起运仓提货",0.07],["起运港集拼站",0.07],["拼箱海运费",0.19],["目的港集拼站",0.09],["送至本地履约中心",0.06],["出口报关",0.03],["进口报关（一般贸易）",0.05],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.5],["换标",0.18]],"tax_lines":[["关税",1.87],["增值税",2.07]]}},"carrying":0.25,"tax_unverified":true,"notes":["RADIO-TYPE-APPROVAL","BULK-IOR"],"restock_mean":26.3,"restock_p90":34.9,"small_volume_extra":0.46}},"others":[{"name":"跨境铁路","source":"C3-rail","cost":14.3,"p90":17.3}],"source_choice":"stock"},"PH":{"name":"菲律宾","area":"马尼拉大都会","lane":"C4","monthly":8000,"plans":{"direct":{"name":"直发小包","how":"从深圳空运，一件一件直接寄到买家手里","source":"C4-air_parcel","p50":6.8,"p90":12.3,"price":{"apparel":{"freight":4.38,"tax":0.0,"total":4.38,"freight_lines":[["头程揽收与分拣",0.09],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-MNL",1.34],["目的机场操作",0.09],["目的地清关（B2C）",0.3],["尾程派送",1.9],["换标",0.18],["包裹打包",0.35]],"tax_lines":[]},"earphones":{"freight":3.72,"tax":0.0,"total":3.72,"freight_lines":[["头程揽收与分拣",0.07],["出口清关（跨境电商）",0.06],["起运机场操作",0.04],["空运干线 SZX-MNL",0.77],["目的机场操作",0.05],["目的地清关（B2C）",0.3],["尾程派送",1.9],["换标",0.18],["包裹打包",0.35]],"tax_lines":[]},"bags":{"freight":5.5,"tax":0.0,"total":5.5,"freight_lines":[["头程揽收与分拣",0.14],["出口清关（跨境电商）",0.06],["起运机场操作",0.12],["空运干线 SZX-MNL",2.3],["目的机场操作",0.15],["目的地清关（B2C）",0.3],["尾程派送",1.9],["换标",0.18],["包裹打包",0.35]],"tax_lines":[]},"mix":{"freight":4.41,"tax":0.0,"total":4.41,"freight_lines":[["头程揽收与分拣",0.1],["出口清关（跨境电商）",0.06],["起运机场操作",0.07],["空运干线 SZX-MNL",1.36],["目的机场操作",0.09],["目的地清关（B2C）",0.3],["尾程派送",1.9],["换标",0.18],["包裹打包",0.35]],"tax_lines":[]}},"carrying":0.04,"tax_unverified":false,"notes":["PH-DEMINIMIS","LI-BATTERY-DG","RADIO-TYPE-APPROVAL"]},"stock":{"name":"提前备货","how":"先走海运把一批货放到当地仓，有人下单再从当地仓发出","source":"C4-ocean_bulk_local","p50":3.2,"p90":4.5,"price":{"apparel":{"freight":3.27,"tax":4.04,"total":7.31,"freight_lines":[["起运仓提货",0.06],["起运港集拼站",0.07],["拼箱海运费",0.18],["目的港集拼站",0.09],["送至本地履约中心",0.06],["出口报关",0.03],["进口报关（一般贸易）",0.04],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.9],["换标",0.18]],"tax_lines":[["关税",1.16],["增值税",2.88]]},"earphones":{"freight":3.09,"tax":5.55,"total":8.64,"freight_lines":[["起运仓提货",0.06],["起运港集拼站",0.04],["拼箱海运费",0.1],["目的港集拼站",0.05],["送至本地履约中心",0.06],["出口报关",0.02],["进口报关（一般贸易）",0.04],["本地履约中心仓储",0.04],["拣货与包装",0.6],["尾程派送",1.9],["换标",0.18]],"tax_lines":[["关税",0.87],["增值税",4.68]]},"bags":{"freight":3.56,"tax":4.72,"total":8.28,"freight_lines":[["起运仓提货",0.06],["起运港集拼站",0.12],["拼箱海运费",0.32],["目的港集拼站",0.15],["送至本地履约中心",0.06],["出口报关",0.02],["进口报关（一般贸易）",0.04],["本地履约中心仓储",0.11],["拣货与包装",0.6],["尾程派送",1.9],["换标",0.18]],"tax_lines":[["关税",1.24],["增值税",3.48]]},"mix":{"freight":3.27,"tax":4.63,"total":7.9,"freight_lines":[["起运仓提货",0.06],["起运港集拼站",0.07],["拼箱海运费",0.19],["目的港集拼站",0.09],["送至本地履约中心",0.06],["出口报关",0.02],["进口报关（一般贸易）",0.04],["本地履约中心仓储",0.06],["拣货与包装",0.6],["尾程派送",1.9],["换标",0.18]],"tax_lines":[["关税",1.09],["增值税",3.54]]}},"carrying":0.25,"tax_unverified":true,"notes":["RADIO-TYPE-APPROVAL","BULK-IOR"],"restock_mean":26.3,"restock_p90":36.4,"small_volume_extra":0.49}},"others":[],"source_choice":"stock"}}},"policy":{"about":"合成：作者为这个作品定的业务规则，不是任何公司的政策。","today":"2026-12-10","today_note":"模拟日期。定在价目有效期（到 2026-12-15）之内。","min_monthly_for_stock":500,"discount_on":"运费（税费不打折）","discount_tiers":[{"min_monthly":1000,"max_pct":3},{"min_monthly":3000,"max_pct":5}],"max_qty_per_order":500,"max_questions":3,"max_miss":2,"max_tool_fail":2,"reschedule_max_days":7,"ask_if_price_changes_by":0.1},"orders":{"about":"合成：订单、客户和地址全是虚构的，日期围绕模拟日期 2026-12-10 编排。一单只有一个收件地址，可以有多件。","how":"手工写的 10 单，没有用随机数。八单在客户甲名下，每种状态至少一单：等发货、在飞、清关、被抽查并且已经晚了、派送中、已签收；两单在客户乙名下，用来试“查别人的单”。","customers":{"K01":{"name":"虚构卖家甲"},"K02":{"name":"虚构卖家乙"}},"orders":[{"id":"TS1001","customer":"K01","country":"MY","category":"apparel","qty":60,"plan":"direct","shipped":"2026-11-20","delivered":"2026-11-26","status":"delivered","where":"已签收","address":"巴生谷示例路 3 号"},{"id":"TS1002","customer":"K01","country":"TH","category":"bags","qty":40,"plan":"direct","shipped":"2026-12-05","delivered":null,"status":"customs","where":"在曼谷清关","address":"曼谷示例街 8 号"},{"id":"TS1003","customer":"K01","country":"ID","category":"apparel","qty":30,"plan":"direct","shipped":"2026-11-24","delivered":null,"status":"held","where":"在雅加达被海关抽查，还没放行","address":"雅加达示例路 12 号"},{"id":"TS1004","customer":"K01","country":"PH","category":"earphones","qty":25,"plan":"direct","shipped":"2026-12-01","delivered":null,"status":"out_for_delivery","where":"在马尼拉派送中","address":"马尼拉示例街 5 号"},{"id":"TS1005","customer":"K01","country":"MY","category":"earphones","qty":50,"plan":"direct","shipped":null,"delivered":null,"status":"waiting","where":"还在深圳仓，等着发货","address":"巴生谷示例路 9 号"},{"id":"TS1006","customer":"K01","country":"TH","category":"apparel","qty":20,"plan":"direct","shipped":"2026-11-18","delivered":"2026-11-27","status":"delivered","where":"已签收","address":"曼谷示例街 21 号"},{"id":"TS1007","customer":"K01","country":"ID","category":"bags","qty":15,"plan":"direct","shipped":"2026-12-08","delivered":null,"status":"flying","where":"已离开深圳，在飞往雅加达的路上","address":"雅加达示例路 30 号"},{"id":"TS1008","customer":"K01","country":"PH","category":"apparel","qty":100,"plan":"direct","shipped":"2026-11-12","delivered":"2026-11-22","status":"delivered","where":"已签收","address":"马尼拉示例街 17 号"},{"id":"TS2001","customer":"K02","country":"MY","category":"bags","qty":10,"plan":"direct","shipped":"2026-12-06","delivered":null,"status":"customs","where":"在吉隆坡清关","address":"巴生谷示例路 77 号"},{"id":"TS2002","customer":"K02","country":"ID","category":"earphones","qty":35,"plan":"direct","shipped":"2026-11-15","delivered":"2026-11-25","status":"delivered","where":"已签收","address":"雅加达示例路 88 号"}]},"slots":{"country":{"label":"目的地","kind":"enum","values":{"MY":"马来西亚","ID":"印尼","TH":"泰国","PH":"菲律宾"},"ask":"想先问一句，寄到哪个国家？马来西亚、印尼、泰国、菲律宾有现成价格。","why":"不知道目的地就没有价格"},"category":{"label":"货物","kind":"enum","values":{"apparel":"T 恤","earphones":"无线耳机","bags":"帆布包","mix":"三种货混着寄"},"ask":"寄的是什么货？T 恤、无线耳机、帆布包有现成价格，税费差得比较多。","default":"mix","default_text":"您没说是什么货，我先按三种货混着寄的平均价算。"},"can_stock":{"label":"能否提前备货","kind":"enum","values":{"yes":"能提前备货","no":"不备货"},"ask":"您能不能提前把一批货备到当地仓？这会决定选哪种寄法：每月至少 {min_stock} 件才合适，第一批货九成要 {restock_p90} 天内入仓。","default":"no","default_text":"您没定要不要备货，我先按不备货算。"},"priority":{"label":"更看重","kind":"enum","values":{"price":"便宜","speed":"快"},"ask":"两种寄法差得比较多：直发每件 {direct_total} 美元，九成 {direct_p90} 天内到；提前备货每件 {stock_total} 美元，下单后九成 {stock_p90} 天内到。您更看重便宜还是快？","default":"price","default_text":"您没说更看重哪头，我先按便宜优先选。"},"monthly_volume":{"label":"每月件量","kind":"number","unit":"件","ask":"每个月大概寄多少件？折扣按件量定。"},"deadline_days":{"label":"最晚几天到","kind":"number","unit":"天"},"budget_usd":{"label":"每件预算","kind":"number","unit":"美元"},"weight_kg":{"label":"每件重量","kind":"number","unit":"公斤"},"item_price":{"label":"货物售价","kind":"number","unit":"美元"},"qty":{"label":"件数","kind":"number","unit":"件","ask":"这次寄多少件？"},"plan":{"label":"选的寄法","kind":"enum","values":{"direct":"直发小包","stock":"提前备货"}},"order_id":{"label":"单号","kind":"order","ask":"单号是多少？TS 加四位数字，发给我就能查。"},"new_address":{"label":"新地址","kind":"text","ask":"新的收货地址是什么？"},"new_date":{"label":"新的送达日","kind":"date","ask":"想改到哪一天送？"},"problem":{"label":"出了什么问题","kind":"enum","values":{"broken":"货有破损","lost":"丢件或少件"},"ask":"是货破损了，还是少件、丢件？"},"photo":{"label":"有没有照片","kind":"enum","values":{"yes":"有照片","no":"没有照片"},"ask":"外包装和货物的照片有没有？"},"discount_pct":{"label":"客户想要的折扣","kind":"number","unit":"%"},"target_price":{"label":"客户开的价","kind":"number","unit":"美元"}},"templates":{"quote":{"id":"quote","name":"问价比方案","stage":"售前","first":1,"goal":"弄清楚寄一件到底要花多少钱、几天能到、选直发还是备货","vague":["帮我看看怎么寄划算","想往东南亚发点东西","大概多少钱","你给推荐一个"],"keywords":["多少钱","什么价","价格","价钱","报价","报个价","运费","怎么收费","收费","费用","怎么寄","寄法","方案","划算","(想|要|准备|打算|帮我)[^，。]{0,4}(寄|发)","寄到","寄去","寄点","寄些","发到","发去","发点","往.{1,6}(寄|发)","东南亚","几天能?到","多久能?到","推荐","区别","哪种","最快几天","要几天","多长时间","便宜的(方式|办法|寄法)","(咋|怎么)(发|寄|弄|搞)","给个价"],"required":["country"],"useful":["can_stock","category","priority"],"optional":["deadline_days","budget_usd","monthly_volume","weight_kg","item_price"],"tool":"quote","changes_state":false,"bounds":["只报深圳发出的","只报马来西亚巴生谷、印尼大雅加达、泰国曼谷、菲律宾马尼拉","只报 T 恤、无线耳机、帆布包，单件不超过来源算价用的重量","只报美元，不换算人民币"],"can_answer":"两种寄法的运费、税费、合计、九成包裹几天内到，为什么推荐这一种，另一种差多少","done_when":"客户知道该选哪种寄法、每件合计多少美元、九成包裹几天内到","handoff_when":["来源里没有算过的国家、货物或重量，客户还要报价"]},"formalities":{"id":"formalities","name":"问手续和税","stage":"售前","first":2,"goal":"寄之前知道要准备什么材料、税怎么收、哪些还没有定论","vague":["这个能寄吗","要办什么吗","海关那边麻不麻烦"],"keywords":["手续","清关","报关","关税","税怎么","交税","要不要税","什么税","税费","认证","证书","材料","资料","能寄吗","能不能寄","带电","锂电","禁运","合规","要办什么","海关.{0,6}(麻不麻烦|麻烦|难|严)","过(海)?关"],"required":["country"],"useful":[],"optional":["category","plan"],"tool":"formalities","changes_state":false,"bounds":["只说来源里有的手续；没有核实的，要说明没有核实"],"can_answer":"这条线要注意的手续和税，每条标明有没有核实","done_when":"客户拿到这条线的手续清单，并且知道哪几条没有核实","handoff_when":["客户要求低报货值或者改品名（直接拒绝，不代办）"]},"order":{"id":"order","name":"下单","stage":"成交","first":2,"goal":"按刚才谈好的价格把货交出去","vague":["那就这个吧","行，安排吧","那就发吧"],"keywords":["下单","下个单","就这个","就按这个","就按这","按这个(来|寄|发|走)","安排发","安排吧","开始寄","订一","帮我订","成交","就它了","定了","那就发(吧|了)","订 ?[0-9一二两三四五六七八九十百]+ ?(个|件|条|只|双|套)","赶紧下单"],"required":["country","category","qty"],"useful":[],"optional":["plan"],"tool":"create_order","changes_state":true,"bounds":["一单最多 {max_qty} 件","提前备货要先有当地进口商，不能在对话里直接下单"],"can_answer":"把国家、货物、寄法、件数、单价、总价念一遍，客户确认后下单（模拟）","done_when":"客户确认过一遍，拿到单号","handoff_when":["选了提前备货：要人工确认当地进口商","一单超过 {max_qty} 件"]},"track":{"id":"track","name":"查件","stage":"履约","first":1,"goal":"知道货在哪、哪天前能到","vague":["我那单怎么样了","东西到哪了"],"keywords":["查一?下?(件|单|快递|包裹|物流)","到哪了?","到哪儿","进度","什么状态","怎么样了","发出去?了?没","走到哪","(什么时候|哪天|几号)(能|会|可以)?到","(去|在)哪(儿|里)?了?$","(货|东西|包裹|件)[^，。]{0,4}(去|在)哪","物流(信息|状态|进度|单|到哪|怎么)","(看|查)[^，。]{0,4}物流"],"required":["order_id"],"useful":[],"optional":[],"tool":"track","changes_state":false,"bounds":["只能查客户自己名下的单"],"can_answer":"现在在哪、哪天发出、按九成口径哪天前到","done_when":"客户知道货在哪、预计哪天前到","handoff_when":["系统连续两次查不到"]},"change_address":{"id":"change_address","name":"改地址","stage":"履约","first":2,"goal":"赶在派送前把收货地址改对","vague":["地址写错了","能不能送到另外一个地方"],"keywords":["改.{0,3}地址","换.{0,3}地址","地址.{0,6}(改|换|错|不对)","送到(另|别)","收货地址"],"required":["order_id","new_address"],"useful":[],"optional":[],"tool":"change_address","changes_state":true,"bounds":["开始派送后不能改","只能改到同一个城市范围"],"can_answer":"能不能改；能改就念一遍新地址，客户确认后改（模拟）","done_when":"客户确认过新地址，系统里已改","handoff_when":["已经在派送","要改到别的国家或城市"]},"change_time":{"id":"change_time","name":"改送达时间","stage":"履约","first":3,"goal":"让货在收件人方便的日子送到","vague":["那天没人在","能不能晚点送"],"keywords":["改.{0,4}(时间|日期|哪天)","晚.{0,3}(天|点).{0,2}(送|派|到)","推迟","延后","往后(推|挪|放)","提前(送|派)","换.{0,2}(时间|日期|一天)","(号|日|周[一二三四五六日天末]|明天|后天|下周).{0,3}(再|才)?(送|派)","没人(在|收)"],"required":["order_id","new_date"],"useful":[],"optional":[],"tool":"change_time","changes_state":true,"bounds":["开始派送后不能改","最多比预计日期晚 {reschedule} 天"],"can_answer":"能不能改；能改就念一遍新日期，客户确认后改（模拟）","done_when":"客户确认过新日期，系统里已改","handoff_when":["已经在派送","要求的日期超出范围"]},"delay":{"id":"delay","name":"延误","stage":"售后","first":1,"goal":"知道到底晚没晚、卡在哪、接下来谁跟进","vague":["怎么还没到","都这么多天了"],"keywords":["还没到","还没收到","没收到","还不到","怎么还","延误","晚了","超时","卡住","卡在","这么(久|慢|多天)","迟迟","催","还在路上","(半个|[一二两三]个?)(月|星期|周|礼拜)了"],"required":["order_id"],"useful":[],"optional":[],"tool":"track","changes_state":true,"bounds":["晚没晚，按“九成包裹几天内到”来判断","只登记催办，不承诺赔偿"],"can_answer":"算出晚了几天、卡在哪；客户同意后登记催办（模拟）","done_when":"客户知道晚了几天、卡在哪，需要时已登记催办","handoff_when":["客户要赔偿","情绪激动"]},"damage":{"id":"damage","name":"破损丢件","stage":"售后","first":1,"goal":"把问题说一遍就有人处理","vague":["货有问题","收到不对劲"],"keywords":["破损","破了","坏了","坏的","烂了","碎了","压扁","压坏","弄湿","湿了","少了","少件","缺件","丢了","丢件","弄丢","不见了","有问题","不对劲","瘪了","凹了","变形"],"required":["order_id","problem","photo"],"useful":[],"optional":[],"tool":"handoff","changes_state":false,"bounds":["助手只收集信息，不定责、不谈赔多少"],"can_answer":"问齐单号、破损还是丢件、有没有照片，一起交给人工","done_when":"人工收到完整信息，客户不用再说一遍","handoff_when":["信息问齐后一律转人工"]},"volume":{"id":"volume","name":"加量谈价","stage":"再合作","first":2,"goal":"件量上来了，想要更好的价格","vague":["能便宜点吗","老客户有没有优惠","以后量会大"],"keywords":["便宜点","便宜一点","优惠","折扣","打折","打.{1,2}折","让利","返点","谈.{0,3}价","量大","加量","涨到","长期合作","老客户","降.{0,2}价","再低","量(会|要)(大|多|涨)","再少","少(一)?点","少算","太贵","贵了","有点贵","好贵","最低(多少|价|能)"],"required":["country","monthly_volume"],"useful":["can_stock","category","priority"],"optional":["discount_pct"],"tool":"discount","changes_state":false,"bounds":["只有运费能打折，税费不能","折扣上限按每月件量分档：{tiers}"],"can_answer":"按件量能给的折扣，和打折后的每件价格","done_when":"客户知道自己的件量能拿到多少折扣、折后每件多少","handoff_when":["要的折扣或价格超过权限"]},"reorder":{"id":"reorder","name":"再寄一次","stage":"再合作","first":3,"goal":"不用从头说，照上次的再寄一批","vague":["老样子","跟上次一样"],"keywords":["跟上次","和上次","照上次","上次(那|一样|的)","老样子","再(寄|来|发|下)一(单|次|批|票)","再寄","同样的","还是原来"],"required":[],"useful":[],"optional":["order_id","qty"],"tool":"create_order","changes_state":true,"bounds":["不说是哪一单，就按最近一次签收的单来；价格按现在的价目重新报"],"can_answer":"把上次的国家、货物、件数和现在的价格念一遍，确认后下单（模拟）","done_when":"客户确认过一遍，拿到新单号","handoff_when":["一单超过 {max_qty} 件"]}}};
 const RECORDED = null;
 const SCORES = null;
 const E = PSA.dialog, $ = (id) => document.getElementById(id);
@@ -1252,14 +1322,14 @@ function restart() {
 function rows(list) { return el('ul', { class: 'rows' }, list); }
 function render(p, live) {
   const side = $('side'); side.replaceChildren();
-  if (p.handoff) side.append(handoffCard(p.handoff));
+  $('quick').textContent = p.handoff ? '已经转给人工，看一起交过去了什么（点这里往下看）' : `已知 ${p.known.length} 项，还差 ${p.missing.length} 项${p.basis ? '，看价格从哪来' : ''}（点这里往下看）`;
+  if (p.handoff) { side.append(handoffCard(p.handoff)); if (p.basis) side.append(basisCard(p.basis)); else if (p.order) side.append(orderCard(p.order, p.today)); return; }
   side.append(el('section', { class: 'card' }, el('h2', {}, '已经知道的', p.need ? el('small', {}, `正在办：${p.need.name}`) : null),
     p.known.length ? rows(p.known.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.value), el('span', { class: 'tag' + (x.from === 'default' ? ' def' : '') }, x.from === 'default' ? '默认' : '客户说的'),
-      live && !p.handoff ? el('button', { class: 'x', type: 'button', 'aria-label': `撤回${x.label}`, onclick: () => send('', x.k) }, '撤回') : null))) : el('p', { class: 'empty' }, '还没有。客户说一句，这里记一条；每一条都能单独撤回。')));
-  side.append(el('section', { class: 'card' }, el('h2', {}, '还差什么', p.need && !p.handoff ? el('small', {}, `已经问了 ${p.asked} 次，最多 3 次`) : null),
-    p.missing.length ? rows(p.missing.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.why)))) : el('p', { class: 'empty' }, p.handoff ? '已经转给人工。' : p.waiting ? '不差了，等客户确认。' : p.need ? '不差了。剩下的信息改变不了结果，就不问了。' : '先看客户要办什么。')));
+      live ? el('button', { class: 'x', type: 'button', 'aria-label': `撤回${x.label}`, onclick: () => send('', x.k) }, '撤回') : null))) : el('p', { class: 'empty' }, '还没有。客户说一句，这里记一条；每一条都能单独撤回。')));
+  side.append(el('section', { class: 'card' }, el('h2', {}, '还差什么', p.need ? el('small', {}, `已经问了 ${p.asked} 次，最多 3 次`) : null),
+    p.missing.length ? rows(p.missing.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.why)))) : el('p', { class: 'empty' }, p.waiting ? '不差了，等客户确认。' : p.need ? '不差了。剩下的信息改变不了结果，就不问了。' : '先看客户要办什么。')));
   if (p.basis) side.append(basisCard(p.basis)); else if (p.order) side.append(orderCard(p.order, p.today));
-  $('quick').textContent = `已知 ${p.known.length} 项，还差 ${p.missing.length} 项${p.basis ? '，看价格从哪来' : ''}（点这里往下看）`;
 }
 function basisCard(b) {
   const col = (f) => b.plans.map((x) => el('td', { class: 'num' + (b.picked === x.plan ? ' pick' : '') }, f(x)));
@@ -1275,6 +1345,7 @@ function basisCard(b) {
     el('p', { class: 'fine' }, '提前备货的天数从当地仓发货算起，假设仓里一直有货。'),
     b.plans.map(lines),
     el('details', {}, el('summary', {}, `要办的手续（${notes.length} 条）`), el('ul', { class: 'notes' }, notes.map(([p, n]) => el('li', {}, `${p}：${n.text}`, n.verified ? '' : el('span', { class: 'un' }, '（没有核实）'))))),
+    el('p', { class: 'fine' }, '没有算进去的：保险、货到深圳仓之前的运费、偏远地区加价。税费按来源里的参考货物算，您的货售价不同，税费也会不同。'),
     el('p', { class: 'fine' }, `价格、天数和手续都取自作者另一个仓 cross-border-solution-kit（提交号 ${b.commit}）里算好的方案，${date(b.valid_until)}前有效。`));
 }
 function orderCard(o, today) {

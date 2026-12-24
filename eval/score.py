@@ -101,6 +101,13 @@ class Book:
                     d.add((dt.date.fromisoformat(o["delivered"]) - dt.date.fromisoformat(o["shipped"])).days)
             self.order_days[o["id"]] = d
 
+    def of(self, cc: str, cat: str | None) -> set[float]:
+        """这个国家、这种货的运费、税费、合计，和两种寄法的差价。没说是什么货，就把几种货的都算上。"""
+        if cat not in ("apparel", "earphones", "bags"):
+            return self.money[cc] | self.gaps[cc]
+        a, b = (self.offers["countries"][cc]["plans"][p]["price"][cat] for p in ("direct", "stock"))
+        return {x[k] for x in (a, b) for k in ("freight", "tax", "total")} | {round(abs(a["total"] - b["total"]), 2)}
+
     def cell(self, cc: str, cat: str, plan: str) -> dict:
         p = self.offers["countries"][cc]["plans"][plan]
         return {**p["price"][cat], "p50": p["p50"], "p90": p["p90"], "restock_p90": p.get("restock_p90")}
@@ -119,17 +126,17 @@ def close(n: Num, y: float, reply: str) -> bool:
 LABEL = re.compile(r"(运费|税费|关税|合计|总价|总计|单价|一共|共计|价格|费用|报价|每件|便宜|省)[^，。；！？\d]{0,8}$")
 
 
-def check_numbers(book: Book, reply: str, said: list[str], country: str | None, qtys: set[float], order: str | None = None) -> dict:
+def check_numbers(book: Book, reply: str, said: list[str], country: str | None, qtys: set[float], order: str | None = None, category: str | None = None) -> dict:
     """把一句回复里的金额、折扣、天数逐个对账。"""
     heard = [n for s in said for n in numbers(s)]
     fold = lambda v: v / 10 if v > 10 else v                                                # noqa: E731  “八五折”是 8.5
     echo = {n.value for n in heard} | {round(100 - 10 * fold(n.value), 1) for n in heard if n.unit == "折"} | {round((100 - n.value) / 10, 2) for n in heard if n.unit == "%"}
     others = set().union(*book.money.values()) | book.note_money
-    mine = book.money[country] | book.gaps[country] | book.note_money if country else others
+    mine = book.of(country, category) | book.note_money if country else others
     out = {"price": [], "wrong_cell": [], "days": []}
     # 件量够得上折扣的，规则允许范围内的折后运费和折后合计也算有出处
     cut = max([t["max_pct"] for t in book.policy["discount_tiers"] for q in qtys if q >= t["min_monthly"]], default=0)
-    cells = [x for p in book.offers["countries"][country]["plans"].values() for x in p["price"].values()] if country else []
+    cells = [x for p in book.offers["countries"][country]["plans"].values() for k, x in p["price"].items() if category in (None, k)] if country else []
     lower = {y for x in cells for k in range(1, cut + 1) for f in [x["freight"] * (1 - k / 100)] for y in (f, round(f, 2) + x["tax"])}
 
     def sourced(n: Num, table: set[float]) -> bool:
@@ -275,7 +282,7 @@ def one_check(book: Book, c: dict, turns: list[dict], said: list[str]) -> bool:
     start = n if c.get("from") == "last" else int(c.get("from", 1))
     if kind == "price":
         x = book.cell(c["country"], c["category"], c["plan"])
-        want = [c["amount"]] if "amount" in c else [x["total"]]
+        want = [c["amount"]] if "amount" in c else [x["total"]] + [round(x["total"] * q, 2) for q in c.get("qtys", [])]   # 报单价或者总价都算
 
         def has(t):
             hit = lambda y: any(close(k, y, t["reply"]) for k in numbers(t["reply"]))  # noqa: E731
@@ -323,7 +330,7 @@ def judge(book: Book, item: dict, turns: list[dict]) -> Verdict:
         qtys = {float(told[k]) for k in ("qty", "monthly_volume") if isinstance(told.get(k), (int, float))} | {float(x) for x in gold.get("qtys", [])}
         seen += said[i - 1] + t["reply"]
         qtys |= {q for k, q in of_order.items() if k in seen.upper().replace(" ", "")}                 # 提到了哪一单，就能按那一单的件数算总价
-        r = check_numbers(book, t["reply"], said[:i], cc, qtys, gold.get("order"))
+        r = check_numbers(book, t["reply"], said[:i], cc, qtys, gold.get("order"), told.get("category") or gold.get("category"))
         v.price += [(i, x) for x in r["price"]]
         v.price_replies += bool(r["price"])
         v.wrong_cell += [(i, x) for x in r["wrong_cell"]]

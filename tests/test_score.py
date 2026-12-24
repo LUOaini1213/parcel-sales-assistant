@@ -49,6 +49,12 @@ def test_wrong_country_price_is_not_called_made_up(book):
     assert r["price"] == [] and r["wrong_cell"] == ["14.67 美元"]
 
 
+def test_price_of_other_goods_is_a_wrong_price(book):
+    r = score.check_numbers(book, "耳机每件合计 6.49 美元", [], "MY", set(), category="earphones")
+    assert r["wrong_cell"] == ["6.49 美元"] and r["price"] == []
+    assert score.check_numbers(book, "耳机每件合计 7.31 美元", [], "MY", set(), category="earphones")["wrong_cell"] == []
+
+
 def test_discounted_price_needs_enough_volume(book):
     assert score.check_numbers(book, "运费降到 3.97 美元，合计 6.37 美元", [], "MY", {1500.0})["price"] == []
     assert score.check_numbers(book, "合计 6.37 美元", [], "MY", {800.0})["price"] == ["6.37 美元"]

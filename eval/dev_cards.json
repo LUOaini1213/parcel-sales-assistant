@@ -555,7 +555,9 @@
       "country": "MY",
       "category": "earphones",
       "plan": "direct",
-      "amount": 255.85
+      "qtys": [
+       35
+      ]
      }
     ],
     "country": "MY",
