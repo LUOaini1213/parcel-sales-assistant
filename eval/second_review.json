@@ -3,7 +3,7 @@
  "total": 35,
  "as_written": 27,
  "rewritten": 8,
- "gold_changed": 4,
+ "gold_changed": 5,
  "rows": {
   "S-N01": {
    "rewritten": 0,
@@ -16,9 +16,9 @@
    "ready": true
   },
   "S-N03": {
-   "rewritten": 1,
-   "gold_changed": "",
-   "ready": false
+   "rewritten": 2,
+   "gold_changed": "第 3 句写了两次都是“确认收到了”，可以理解成同意，也可以理解成知道了，所以直接下单、再确认一遍都算对",
+   "ready": true
   },
   "S-N04": {
    "rewritten": 0,
@@ -56,9 +56,9 @@
    "ready": true
   },
   "S-C01": {
-   "rewritten": 1,
+   "rewritten": 2,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "S-C02": {
    "rewritten": 0,
