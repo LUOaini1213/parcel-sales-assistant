@@ -4,11 +4,13 @@
     python scripts/build_all.py --check   重算一遍，和仓里的文件逐个比，不一致就报错（持续集成用）
 
 要连大模型一起重跑（需要本机 Ollama 和 qwen3.5:4b）：
-    python -m eval.run test --out _scratch/again     换个地方放，正式成绩不覆盖
+    python -m eval.run second --out _scratch/again     换个地方放，正式成绩不覆盖
+
+第一次考试用的是第一版程序（提交号见 results/test_first/about.json 的 frozen_at），现在的程序已经改过，
+所以第一次考试只重新判分，不重放；加试用的就是现在这一版，从头重放，回复要和当时一字不差。
 """
 from __future__ import annotations
 
-import json
 import pathlib
 import subprocess
 import sys
@@ -16,7 +18,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-FIRST, LATEST = "results/test_first", "results/test_after_fixes"
+EXAMS = {"test": "results/test_first", "second": "results/second_exam"}
 
 
 def steps():
@@ -25,25 +27,24 @@ def steps():
     import build_offers
     import build_site
 
-    from eval import report, run
+    from eval import questions_saved, report, run, seen_again
 
     def again():
-        """把存下的考试重放一遍：关键词规则直接重跑，本方案用当时大模型的原始输出。回复必须和当时一字不差。"""
-        folder = ROOT / (LATEST if (ROOT / LATEST).exists() else FIRST)
+        """把加试重放一遍：关键词规则直接重跑，本方案用当时大模型的原始输出。"""
         for name in ("rules", "combo"):
-            bad = run.replay(name, folder, run.load_items("test"))
+            bad = run.replay(name, ROOT / EXAMS["second"], run.load_items("second"))
             if bad:
-                raise SystemExit(f"{folder.name} 里 {name} 的这几段，现在的代码说的话和当时不一样：{bad}")
+                raise SystemExit(f"加试里 {name} 的这几段，现在的程序说的话和当时不一样：{bad}")
 
     def grade():
-        scores, verdicts = report.grade("test", ROOT / FIRST)
-        for name, x in (("scores.json", scores), ("verdicts.json", verdicts)):
-            (ROOT / FIRST / name).write_text(json.dumps(x, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+        for name, folder in EXAMS.items():
+            report.write(name, ROOT / folder)
 
     yield "价目表", build_offers.main, ["data/offers.json"]
-    if (ROOT / FIRST / "combo.jsonl").exists():
-        yield "考试重放一遍", again, []
-        yield "三种做法重新判分", grade, [f"{FIRST}/scores.json", f"{FIRST}/verdicts.json"]
+    yield "加试重放一遍", again, []
+    yield "两次考试重新判分", grade, [f"{folder}/{f}" for folder in EXAMS.values() for f in ("scores.json", "verdicts.json", "scores_checked.json")]
+    yield "看过的题再做一遍", seen_again.main, ["results/later_runs.json"]
+    yield "少问几句会不会选错", questions_saved.main, ["results/questions_saved.json"]
     yield "网页", build_site.main, ["docs/index.html"]
     yield "说明", lambda: build_docs.main(), list(build_docs.OUT.values())
 

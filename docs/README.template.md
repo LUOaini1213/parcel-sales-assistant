@@ -1,9 +1,9 @@
-{% set c = S.methods.combo %}{% set r = S.methods.rules %}{% set o = S.methods.solo %}{% set q = Q["开口什么都没说"] %}
+{% set c = first.combo %}{% set r = first.rules %}{% set o = first.solo %}{% set x = second.combo %}{% set q = Q["开口什么都没说"] %}
 # 寄件顾问：卖物流服务的中文对话助手
 
-做了一个帮深圳中小跨境卖家问价、比方案、下单、查件、处理售后和谈折扣的中文对话助手：程序管进度和数字，本机的小模型（{{ about.model }}）只管听懂和说话，说出去的每个数字都要有出处。
-{{ c.dialogs }} 段由另一个模型写的对话，第一次考试做成 {{ c.done }} 段；同一套程序换成关键词规则做成 {{ r.done }} 段，让同一个大模型单干做成 {{ o.done }} 段，三种做法编出来的价格分别是 {{ c.made_up_price_replies }}、{{ r.made_up_price_replies }}、{{ o.made_up_price_replies }} 句。
-最大的局限：考题是模型写的，不是真实客户；价格是示意值，天数是模拟结果。所以它只能说明这种做法行得通，不能说明真的能多成交。
+做了一个帮深圳中小跨境卖家问价、比方案、下单、查件、处理售后和谈折扣的中文对话助手：程序管进度和数字，本机的小模型（{{ model }}）只管听懂和说话，说出去的每个数字都要有出处。
+第一次考试 {{ first.n }} 段对话做成 {{ c.done }} 段，同一套程序只用关键词规则做成 {{ r.done }} 段，让同一个大模型单干做成 {{ o.done }} 段；本方案一句价格都没有编，但完成率没到事先定的八成。照着错处改完，换 {{ second.n }} 段没见过的题加试，做成 {{ x.done }} 段。
+最大的局限：考题是另一个模型写的，不是真实客户；价格是示意值，天数是模拟结果。所以它只能说明这种做法行得通，不能说明真的能多成交。
 
 ![网页截图：左边聊天，右边是已知信息、还差什么和报价依据](docs/img/page.png)
 
@@ -34,13 +34,27 @@
 
 ## 考了多少分
 
-七类对话，每类 10 段。评分办法先写好，助手冻结之后才出考题，每种做法只考一次。**下面是第一次的成绩。**
+七类对话，每类 10 段。先写好评分办法和及格线，再做助手；助手冻结之后才出考题，每种做法只考一次。**下面是第一次的成绩。**
 
-{{ score }}
+{{ first.score }}
+
+判分程序判完，作者把三种做法的回复全部读了一遍，改正了 {{ first.changed }} 段判错的，改正前后都列在表里，逐条理由在 `results/test_first/audit.json`。
 
 各类做成几段：
 
-{{ kinds }}
+{{ first.kinds }}
+
+## 错在哪，改完怎么样
+
+本方案第一次没做成的 {{ first.n - c.done }} 段，错在这些地方：
+
+{{ first.why }}
+
+最严重的一段：{{ first.audit.worst.what }}。
+
+照着这些错处改了第二版，每一处都加了测试。然后另写 {{ second.n }} 张场景卡加试，题是第二版冻结之后才出的，也只考一次。对照动手之前就定下的及格线：
+
+{{ gates }}
 
 {{ findings }}
 
@@ -57,7 +71,7 @@
 - **价格、天数、手续**：只取自作者另一个仓 [cross-border-solution-kit]({{ src.repo }})（提交号 {{ src.commit }}）里算好的方案，原样复制在 `data/source/`，附校验码。那边的运费是示意值，不是任何公司的价目；天数是 {{ "{:,}".format(src.draws) }} 次模拟的结果；{{ n_notes }} 条手续里只有 {{ stmts }} 条对照官方网页核实过，其余标着“没有核实”。
 - **拆到每件货**：来源给的是一整年的费用，这里按重量、体积、件数拆到每件 T 恤、耳机、帆布包，拆完加回去和来源一致（有测试）。
 - **客户、订单、折扣规则、起订量**：合成的，写在 `data/synthetic/`。
-- **考题**：{{ writer }} 照场景卡写的，不是真实客户的话。
+- **考题**：{{ writer }} 照作者的场景卡写的，不是真实客户的话。
 
 {{ prices }}
 
@@ -74,7 +88,7 @@ python -m pytest                 # {{ M.tests }} 个测试
 python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 ```
 
-大模型当时的每一句原始输出都存在 `results/test_first/`，所以没有大模型也能重放。想连大模型一起重跑，需要本机 Ollama 和 {{ about.model }}：`python -m eval.run test --out _scratch/again`。
+大模型当时的每一句原始输出都存在 `results/` 里，所以没有大模型也能重新判分，加试还能从头重放一遍。想连大模型一起重跑，需要本机 Ollama 和 {{ model }}：`python -m eval.run test --out _scratch/again`。
 
 故意改坏 {{ M.broken_on_purpose }} 处关键代码（每次一处，改坏后代码仍能运行），测试抓到 {{ M.caught }} 处，清单在 `results/mutation.json`。
 
@@ -101,9 +115,9 @@ python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 
 ## English summary
 
-A Chinese-language sales and service assistant for a fictional cross-border parcel business, aimed at small sellers in Shenzhen who ship to Malaysia, Indonesia, Thailand and the Philippines. A deterministic program keeps the conversation state, decides what to ask next, picks the shipping option and does all the arithmetic. A small local model ({{ about.model }}) only turns messages into structured facts and rewords the program's replies; every fact must quote the customer's own words, and every number in a reworded reply must match the program's answer, otherwise the original sentence is sent.
+A Chinese-language sales and service assistant for a fictional cross-border parcel business, aimed at small sellers in Shenzhen who ship to Malaysia, Indonesia, Thailand and the Philippines. A deterministic program keeps the conversation state, decides what to ask next, picks the shipping option and does all the arithmetic. A small local model ({{ model }}) only turns messages into structured facts and rewords the program's replies; every fact must quote the customer's own words, and every number in a reworded reply must match the program's answer, otherwise the original sentence is sent.
 
-On {{ c.dialogs }} scripted dialogues written by a different model, first attempt only, it completed {{ c.done }} (95% interval {{ pct(c.done_low) }} to {{ pct(c.done_high) }}). The same program with keyword rules instead of the model completed {{ r.done }}, and the same model working alone from a prompt with the full price list completed {{ o.done }}. Replies containing an invented price: {{ c.made_up_price_replies }}, {{ r.made_up_price_replies }} and {{ o.made_up_price_replies }}.
+On {{ first.n }} scripted dialogues written by a different model, first attempt only, it completed {{ c.done }} (95% interval {{ pct(c.done_low) }} to {{ pct(c.done_high) }}). The same program with keyword rules instead of the model completed {{ r.done }}, and the same model working alone from a prompt with the full price list completed {{ o.done }}. Replies containing an invented price: {{ c.made_up_price_replies }}, {{ r.made_up_price_replies }} and {{ o.made_up_price_replies }}. That missed the 80% bar set in advance, so the errors were fixed and the second version sat a new exam of {{ second.n }} unseen dialogues, completing {{ x.done }}.
 
 Main limits: the test customers are model-written, not real people; prices are illustrative and delivery times are simulated; orders, customers and discount rules are synthetic. Open `docs/index.html` in any browser to try it offline.
 

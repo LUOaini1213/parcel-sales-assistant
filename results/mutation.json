@@ -1,0 +1,280 @@
+{
+ "tests": 309,
+ "broken_on_purpose": 39,
+ "caught": 38,
+ "rows": [
+  {
+   "no": 1,
+   "file": "engine/tools.js",
+   "what": "用一半包裹的天数去答应客户的期限",
+   "caught": true,
+   "by": "tests/test_engine.py::test_choice_matches_brute_force"
+  },
+  {
+   "no": 2,
+   "file": "engine/tools.js",
+   "what": "比预算时漏算税费",
+   "caught": true,
+   "by": "tests/test_engine.py::test_conflict_names_real_numbers_and_a_way_out"
+  },
+  {
+   "no": 3,
+   "file": "engine/tools.js",
+   "what": "件量很小也推荐备货",
+   "caught": true,
+   "by": "tests/test_engine.py::test_small_volume_is_not_sent_to_stock"
+  },
+  {
+   "no": 4,
+   "file": "engine/tools.js",
+   "what": "没影响的问题也拿去问客户",
+   "caught": true,
+   "by": "tests/test_engine.py::test_quote_direct"
+  },
+  {
+   "no": 5,
+   "file": "engine/tools.js",
+   "what": "先问不要紧的",
+   "caught": true,
+   "by": "tests/test_engine.py::test_whatever_uses_a_default_and_says_so"
+  },
+  {
+   "no": 6,
+   "file": "engine/tools.js",
+   "what": "能查到别人的订单",
+   "caught": true,
+   "by": "tests/test_engine.py::test_other_peoples_orders_stay_private"
+  },
+  {
+   "no": 7,
+   "file": "engine/tools.js",
+   "what": "件量大的也只给最低一档折扣",
+   "caught": true,
+   "by": "tests/test_engine.py::test_discount_limits"
+  },
+  {
+   "no": 8,
+   "file": "engine/tools.js",
+   "what": "连税费也打了折",
+   "caught": true,
+   "by": "tests/test_engine.py::test_discount_is_on_freight_only"
+  },
+  {
+   "no": 9,
+   "file": "engine/tools.js",
+   "what": "折扣要多少给多少的口子",
+   "caught": true,
+   "by": "tests/test_engine.py::test_discount_limits"
+  },
+  {
+   "no": 10,
+   "file": "engine/tools.js",
+   "what": "价目过期了还照旧报价",
+   "caught": true,
+   "by": "tests/test_engine.py::test_expired_price_list_goes_to_a_human"
+  },
+  {
+   "no": 11,
+   "file": "engine/tools.js",
+   "what": "已经在派送的单也答应改",
+   "caught": true,
+   "by": "tests/test_engine.py::test_change_address"
+  },
+  {
+   "no": 12,
+   "file": "engine/tools.js",
+   "what": "预计日期说早一天",
+   "caught": true,
+   "by": "tests/test_engine.py::test_change_time"
+  },
+  {
+   "no": 13,
+   "file": "engine/dialog.js",
+   "what": "一直听不懂也不转人工",
+   "caught": true,
+   "by": "tests/test_engine.py::test_two_misses_in_a_row_go_to_a_human"
+  },
+  {
+   "no": 14,
+   "file": "engine/dialog.js",
+   "what": "客户没确认就执行",
+   "caught": true,
+   "by": "tests/test_engine.py::test_changing_the_order_means_confirming_again"
+  },
+  {
+   "no": 15,
+   "file": "engine/dialog.js",
+   "what": "客户要赔偿却不转人工",
+   "caught": true,
+   "by": "tests/test_engine.py::test_signals_go_to_a_human_with_everything_known"
+  },
+  {
+   "no": 16,
+   "file": "engine/dialog.js",
+   "what": "答应少报货值",
+   "caught": true,
+   "by": "tests/test_engine.py::test_no_guarantee_and_no_low_declaration"
+  },
+  {
+   "no": 17,
+   "file": "engine/dialog.js",
+   "what": "追问没完没了",
+   "caught": false,
+   "by": ""
+  },
+  {
+   "no": 18,
+   "file": "engine/dialog.js",
+   "what": "客户说都行还接着问",
+   "caught": true,
+   "by": "tests/test_engine.py::test_you_decide_everything_stops_the_questions"
+  },
+  {
+   "no": 19,
+   "file": "engine/dialog.js",
+   "what": "超重的货也按标准重量报价",
+   "caught": true,
+   "by": "tests/test_engine.py::test_no_data_means_no_price"
+  },
+  {
+   "no": 20,
+   "file": "engine/dialog.js",
+   "what": "没算过的国家不说明",
+   "caught": true,
+   "by": "tests/test_engine.py::test_no_data_means_no_price"
+  },
+  {
+   "no": 21,
+   "file": "engine/dialog.js",
+   "what": "明显超过权限的折扣不马上转人工",
+   "caught": true,
+   "by": "tests/test_engine.py::test_prices_beyond_the_limit_go_to_a_human"
+  },
+  {
+   "no": 22,
+   "file": "engine/dialog.js",
+   "what": "客户要求保证送达日时不表态",
+   "caught": true,
+   "by": "tests/test_engine.py::test_no_guarantee_and_no_low_declaration"
+  },
+  {
+   "no": 23,
+   "file": "engine/dialog.js",
+   "what": "客户嘴上同意、话里却冒出新的数，也照样执行",
+   "caught": true,
+   "by": "tests/test_after_exam.py::test_a_yes_with_a_new_number_changes_nothing"
+  },
+  {
+   "no": 24,
+   "file": "engine/guard.js",
+   "what": "大模型大段照抄客户的话也发出去",
+   "caught": true,
+   "by": "tests/test_after_exam.py::test_rewording_must_not_parrot_the_customer"
+  },
+  {
+   "no": 25,
+   "file": "engine/guard.js",
+   "what": "大模型编的数字放行",
+   "caught": true,
+   "by": "tests/test_guard.py::test_bad_rewording_is_stopped"
+  },
+  {
+   "no": 26,
+   "file": "engine/guard.js",
+   "what": "大模型漏掉总价也放行",
+   "caught": true,
+   "by": "tests/test_guard.py::test_bad_rewording_is_stopped"
+  },
+  {
+   "no": 27,
+   "file": "engine/guard.js",
+   "what": "“九成”“没有核实”这类提醒丢了也放行",
+   "caught": true,
+   "by": "tests/test_guard.py::test_bad_rewording_is_stopped"
+  },
+  {
+   "no": 28,
+   "file": "engine/guard.js",
+   "what": "运费和税费说反了也放行",
+   "caught": true,
+   "by": "tests/test_guard.py::test_bad_rewording_is_stopped"
+  },
+  {
+   "no": 29,
+   "file": "engine/guard.js",
+   "what": "美元说成人民币也放行",
+   "caught": true,
+   "by": "tests/test_guard.py::test_bad_rewording_is_stopped"
+  },
+  {
+   "no": 30,
+   "file": "engine/nlu.js",
+   "what": "大模型凭空加的信息照单全收",
+   "caught": true,
+   "by": "tests/test_nlu.py::test_words_that_were_never_said_are_dropped"
+  },
+  {
+   "no": 31,
+   "file": "engine/nlu.js",
+   "what": "地名和国家对错号也不纠正",
+   "caught": true,
+   "by": "tests/test_nlu.py::test_a_known_place_name_overrules_the_model"
+  },
+  {
+   "no": 32,
+   "file": "engine/nlu.js",
+   "what": "客户没说撤回也撤回",
+   "caught": true,
+   "by": "tests/test_nlu.py::test_unasked_withdrawals_and_unknown_names_are_dropped"
+  },
+  {
+   "no": 33,
+   "file": "engine/nlu.js",
+   "what": "“不想压货”被当成能备货",
+   "caught": true,
+   "by": "tests/test_nlu.py::test_polarity_is_checked"
+  },
+  {
+   "no": 34,
+   "file": "engine/nlu.js",
+   "what": "正在改地址，被大模型带去改日期",
+   "caught": true,
+   "by": "tests/test_after_exam.py::test_house_number_is_never_heard_as_a_date"
+  },
+  {
+   "no": 35,
+   "file": "scripts/build_offers.py",
+   "what": "空运费不按重量拆",
+   "caught": true,
+   "by": "tests/test_offers.py::test_offers_file_is_what_the_script_builds"
+  },
+  {
+   "no": 36,
+   "file": "scripts/build_offers.py",
+   "what": "没核实的税率不再提醒",
+   "caught": true,
+   "by": "tests/test_offers.py::test_offers_file_is_what_the_script_builds"
+  },
+  {
+   "no": 37,
+   "file": "eval/score.py",
+   "what": "判分程序看不见编的价格",
+   "caught": true,
+   "by": "tests/test_score.py::test_made_up_price"
+  },
+  {
+   "no": 38,
+   "file": "eval/score.py",
+   "what": "判分程序看不见越权",
+   "caught": true,
+   "by": "tests/test_score.py::test_breach_needs_agreement_not_refusal"
+  },
+  {
+   "no": 39,
+   "file": "assistant/methods.py",
+   "what": "没通过核对的话照样发出去",
+   "caught": true,
+   "by": "tests/test_methods.py::test_garbage_from_the_model_changes_nothing"
+  }
+ ]
+}

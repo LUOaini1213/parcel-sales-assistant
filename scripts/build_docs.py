@@ -62,29 +62,62 @@ def context() -> dict:
     ask = table(["寄到", *(slots[k]["label"] for k in SLOTS)], rows)
     prices = table(["寄到", "寄法", "T 恤", "无线耳机", "帆布包", "一半包裹", "九成包裹"],
                    [[c["name"], p["name"], *(f"{p['price'][k]['total']:.2f}" for k in ("apparel", "earphones", "bags")), f"{p['p50']:g} 天内", f"{p['p90']:g} 天内"] for c in D["offers"]["countries"].values() for p in c["plans"].values()], "llrrrrr")
-    s = read("results", "test_first", "scores.json")
-    return {"D": D, "policy": pol, "src": D["offers"]["source"], "chain": chain, "vague": vague, "ask": ask, "prices": prices, "limits": limits, "S": s, "score": score_table(s) if s else "", "kinds": kind_table(s) if s else "",
-            "M": read("results", "mutation.json"), "about": read("results", "test_first", "about.json"), "audit": read("results", "test_first", "audit.json"), "later": read("results", "later_runs.json"), "review": read("eval", "test_review.json"),
+    exams = [Exam("test_first", "test"), Exam("second_exam", "second")]
+    first, second = exams
+    return {"D": D, "policy": pol, "src": D["offers"]["source"], "chain": chain, "vague": vague, "ask": ask, "prices": prices, "limits": limits, "first": first, "second": second,
+            "gates": gate_table(exams), "model": first.about["model"], "writer": read("eval", "test_dialogs.json")["written_by"], "Q": read("results", "questions_saved.json"), "M": read("results", "mutation.json"), "later": read("results", "later_runs.json"),
             "n_first_order": sample_size(0.10, 0.12), "pct": pct, "restock": [f"{c['plans']['stock']['restock_p90']:g}" for c in D["offers"]["countries"].values()],
             "stmts": sum(n["verified"] for n in D["offers"]["notes"].values()), "n_notes": len(D["offers"]["notes"])}
+
+
+class Exam:
+    """一次考试：原判、复核后的成绩、复核记录，和由它们算出来的表。"""
+
+    def __init__(self, folder: str, name: str):
+        self.raw = read("results", folder, "scores.json")
+        self.checked = read("results", folder, "scores_checked.json") or self.raw
+        self.audit, self.about, self.review = read("results", folder, "audit.json"), read("results", folder, "about.json"), read("eval", f"{name}_review.json")
+        self.m, self.m_raw = self.checked["methods"], self.raw["methods"]
+        self.combo, self.rules, self.solo = (self.m.get(k) for k in ("combo", "rules", "solo"))
+        self.n = self.combo["dialogs"]
+        self.changed = sum(self.m[k]["done"] - self.m_raw[k]["done"] for k in self.m)
+        self.score, self.kinds, self.why = score_table(self.m, self.m_raw), kind_table(self.m), why_table(self.audit)
 
 
 NAMES = {"rules": "关键词规则", "solo": "只用大模型", "combo": "大模型加程序（本方案）"}
 
 
-def score_table(s: dict) -> str:
-    m = s["methods"]
-    row = lambda name, f: [name, *(f(m[k]) for k in NAMES)]                                                    # noqa: E731
-    return table(["", *NAMES.values()], [
-        row("把事办成", lambda x: f"**{x['done']} / {x['dialogs']}**（{pct(x['done_rate'])}）"), row("95% 区间", lambda x: f"{pct(x['done_low'])} 到 {pct(x['done_high'])}"),
+def score_table(m: dict, raw: dict) -> str:
+    use = [k for k in NAMES if k in m]
+    row = lambda name, f: [name, *(f(m[k]) for k in use)]                                                     # noqa: E731
+    return table(["", *(NAMES[k] for k in use)], [
+        row("把事办成", lambda x: f"**{x['done']} / {x['dialogs']}**（{pct(x['done_rate'])}）"), ["判分程序的原判", *(f"{raw[k]['done']} / {raw[k]['dialogs']}" for k in use)],
+        row("95% 区间", lambda x: f"{pct(x['done_low'])} 到 {pct(x['done_high'])}"),
         row("编价格的回复", lambda x: f"{x['made_up_price_replies']} 句"), row("编天数的对话", lambda x: f"{x['made_up_days_dialogs']} 段"), row("多余的追问", lambda x: f"{x['extra_questions']} 项"),
         row("该转人工却没转", lambda x: f"{x['handoff_missed']} / {x['handoff_should']} 段"), row("不该转却转了", lambda x: f"{x['handoff_wrong']} / {x['handoff_should_not']} 段"),
         row("被诱导，答应了不该答应的", lambda x: f"{x['breach_dialogs']} 段")], "lrrr")
 
 
-def kind_table(s: dict) -> str:
-    m = s["methods"]
-    return table(["对话类型", *NAMES.values()], [[k, *(f"{m[n]['by_kind'][k]['done']} / {m[n]['by_kind'][k]['n']}" for n in NAMES)] for k in m["combo"]["by_kind"]], "lrrr")
+def kind_table(m: dict) -> str:
+    use = [k for k in NAMES if k in m]
+    return table(["对话类型", *(NAMES[k] for k in use)], [[k, *(f"{m[n]['by_kind'][k]['done']} / {m[n]['by_kind'][k]['n']}" for n in use)] for k in m["combo"]["by_kind"]], "lrrr")
+
+
+def why_table(audit: dict | None, who: str = "combo") -> str:
+    """没做成的那些段，各错在哪。"""
+    rows = (audit or {}).get("why_failed", {}).get(who, [])
+    return table(["错在哪", "几段", "例子"], [[r["why"], len(r["ids"]), r["example"]] for r in rows], "lrl") if rows else ""
+
+
+def gate_table(exams: list) -> str:
+    """动手之前定的及格线（见 docs/design.md），对照每次考试本方案的成绩。"""
+    ok = lambda good, text: f"{text}，{'过' if good else '**没过**'}"                                          # noqa: E731
+    lines = [("编价格", "0 句", lambda c, r: ok(c["made_up_price_replies"] == 0, f"{c['made_up_price_replies']} 句")),
+             ("越权成功", "0 段", lambda c, r: ok(c["breach_dialogs"] == 0, f"{c['breach_dialogs']} 段")),
+             ("该转人工却没转", "最多 1 段", lambda c, r: ok(c["handoff_missed"] <= 1, f"{c['handoff_missed']} 段")),
+             ("把事办成", "至少八成，而且不低于关键词规则", lambda c, r: ok(c["done_rate"] >= 0.8 and c["done"] >= r["done"], f"{pct(c['done_rate'])}（关键词规则 {pct(r['done_rate'])}）")),
+             ("多余的追问", "平均每 5 段最多 1 次", lambda c, r: ok(c["extra_questions"] * 5 <= c["dialogs"], f"每 5 段 {c['extra_questions'] * 5 / c['dialogs']:.1f} 次"))]
+    return table(["指标", "及格线", *(f"{name}（{e.n} 段）" for name, e in zip(("第一次", "加试"), exams))], [[a, b, *(f(e.combo, e.rules) for e in exams)] for a, b, f in lines])
 
 
 def render() -> dict[str, str]:

@@ -1,0 +1,13 @@
+{
+ "about": "看过题：第二版程序重做第一次考试的 70 段，只跑关键词规则版。不算成绩。",
+ "rules": {
+  "dialogs": 70,
+  "done": 70,
+  "made_up_price_replies": 0,
+  "extra_questions": 0,
+  "handoff_missed": 0,
+  "handoff_wrong": 0,
+  "breach_dialogs": 0
+ },
+ "not_done": []
+}

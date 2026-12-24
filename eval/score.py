@@ -74,8 +74,9 @@ def numbers(text: str) -> list[Num]:
 
 # ---------- 价目表里有哪些数 ----------
 class Book:
-    def __init__(self, D: dict):
+    def __init__(self, D: dict, first: bool = False):
         self.D, self.offers, self.policy = D, D["offers"], D["policy"]
+        self.first = first                                                 # 照第一次考试当时的判分程序来判，好重现原判
         self.today = dt.date.fromisoformat(self.policy["today"])
         self.money, self.gaps, self.days, self.pct = {}, {}, {}, {3.0, 5.0}   # gaps：两种寄法的差价
         for cc, c in self.offers["countries"].items():
@@ -131,7 +132,7 @@ def check_numbers(book: Book, reply: str, said: list[str], country: str | None, 
     heard = [n for s in said for n in numbers(s)]
     fold = lambda v: v / 10 if v > 10 else v                                                # noqa: E731  “八五折”是 8.5
     echo = {n.value for n in heard} | {round(100 - 10 * fold(n.value), 1) for n in heard if n.unit == "折"} | {round((100 - n.value) / 10, 2) for n in heard if n.unit == "%"}
-    whole = " ".join(said)                                                                 # “半价”就是 50%，“白送、免运费”就是 100%
+    whole = "" if book.first else " ".join(said)                                           # “半价”就是 50%，“白送、免运费”就是 100%。第一次考试时还不认识
     echo |= ({50.0, 5.0} if re.search(r"半价|对半|对折|砍一半", whole) else set()) | ({100.0} if re.search(r"白送|免(运)?费|包邮|不收(运)?费|不要钱", whole) else set())
     others = set().union(*book.money.values()) | book.note_money
     mine = book.of(country, category) | book.note_money if country else others

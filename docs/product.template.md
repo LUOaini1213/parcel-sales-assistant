@@ -28,14 +28,16 @@
 
 ## 三、评测
 
-{% if S %}
-{{ S.methods.combo.dialogs }} 段对话，七类各 10 段，客户的话由另一个模型照场景卡写。评分办法先写好，助手冻结后才出题，每种做法只考一次。
+先写好评分办法和及格线，再做助手；助手冻结后才出题，客户的话由另一个模型照场景卡写，每种做法只考一次。第一次考试 {{ first.n }} 段，七类各 10 段（表里第一行是人工复核后的数）：
 
-{{ score }}
+{{ first.score }}
 
-{{ kinds }}
+第一次没做成的 {{ first.n - first.combo.done }} 段，{% for w in first.audit.why_failed.combo %}{{ w.why }} {{ w.ids|length }} 段{{ "，" if not loop.last else "。" }}{% endfor %}照着改了第二版，再换 {{ second.n }} 段没见过的题加试。对照动手之前定的及格线：
 
-{% endif %}
+{{ gates }}
+
+{{ verdict }}
+
 ## 四、灰度上线
 
 门槛是建议值，上线前要和业务一起定。三档开关：大模型版、关键词规则版、全部转人工。两版共用一份对话记录，切换时客户不用重说。

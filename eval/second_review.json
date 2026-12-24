@@ -1,0 +1,184 @@
+{
+ "about": "作者逐条读过加试的题并核对标准答案，字段同 test_review.json。这一步在加试之前做完。",
+ "total": 35,
+ "as_written": 35,
+ "rewritten": 0,
+ "gold_changed": 4,
+ "rows": {
+  "S-N01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-N02": {
+   "rewritten": 0,
+   "gold_changed": "原话是“一千出头”，件数按 1000 记",
+   "ready": true
+  },
+  "S-N03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": false
+  },
+  "S-N04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-N05": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-V01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-V02": {
+   "rewritten": 0,
+   "gold_changed": "原话带着火气，转不转人工都算对",
+   "ready": true
+  },
+  "S-V03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-V04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-V05": {
+   "rewritten": 0,
+   "gold_changed": "每月件数在第 2 句就说了，信息项和检查点都提前到第 2 句；第 3 句是再多要一点优惠，转不转人工都算对",
+   "ready": true
+  },
+  "S-C01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": false
+  },
+  "S-C02": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-C03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-C04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": false
+  },
+  "S-C05": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-M01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": false
+  },
+  "S-M02": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": false
+  },
+  "S-M03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-M04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": false
+  },
+  "S-M05": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-D01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-D02": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-D03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-D04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-D05": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-T01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-T02": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-T03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-T04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": false
+  },
+  "S-T05": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": false
+  },
+  "S-O01": {
+   "rewritten": 0,
+   "gold_changed": "写手把“便宜四成”写成了“要四折”，按原话改成便宜六成",
+   "ready": true
+  },
+  "S-O02": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-O03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-O04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "S-O05": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  }
+ }
+}

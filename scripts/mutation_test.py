@@ -41,6 +41,8 @@ BREAKS = [
     (DLG, "if (u.facts.country && u.facts.country.v === 'other') return", "if (false) return", "没算过的国家不说明"),
     (DLG, "if (over) return handoff(D, s, 'over_discount', head);", "", "明显超过权限的折扣不马上转人工"),
     (DLG, "if (f.guarantee) { const g = noGuarantee(D, s, env); if (g) return g; }", "", "客户要求保证送达日时不表态"),
+    (DLG, "if (f.confirm && same && fresh.length) return", "if (false) return", "客户嘴上同意、话里却冒出新的数，也照样执行"),
+    (G, "if (parrots(t, customer, base)) return bad('照抄了客户的话');", "", "大模型大段照抄客户的话也发出去"),
     (G, "if (!u) return bad(`多出一个数：${n.raw}${n.unit}`);", "if (!u) continue;", "大模型编的数字放行"),
     (G, "if (!values.has(m)) return bad(`漏了 ${m}`);", ";", "大模型漏掉总价也放行"),
     (G, "if (!w.some((x) => t.includes(x))) return bad(`漏了“${w[0]}”`);", ";", "“九成”“没有核实”这类提醒丢了也放行"),
@@ -50,6 +52,7 @@ BREAKS = [
     (N, "if (c && c.cc) return { v: c.cc, city: c.city };", "", "地名和国家对错号也不纠正"),
     (N, "if (k in ctx.known && (RETRACT.test(text) || (LOOSEN[k] && LOOSEN[k].test(text)))) out.drop.push(k);", "if (k in ctx.known) out.drop.push(k);", "客户没说撤回也撤回"),
     (N, "if (STOCK_NO.test(q)) return { v: 'no' };", "", "“不想压货”被当成能备货"),
+    (N, " || (ctx.pending && own.some((k) => k in rule.facts))", "", "正在改地址，被大模型带去改日期"),
     (B, '"HANDLING_O": "chg", "MAIN": "chg"', '"HANDLING_O": "chg", "MAIN": "n"', "空运费不按重量拆"),
     (B, 'any("placeholder" in c["note"]', 'any("nothing" in c["note"]', "没核实的税率不再提醒"),
     (S, 'out["wrong_cell" if sourced(n, others) else "price"].append(n.raw)', "pass", "判分程序看不见编的价格"),
@@ -70,8 +73,8 @@ def runs(f: pathlib.Path) -> bool:
 
 
 # 先跑最可能发现问题的那几个文件，省时间；它们都没发现，再跑剩下的
-FIRST = {T: ["test_engine"], DLG: ["test_engine"], G: ["test_guard"], N: ["test_nlu", "test_methods"], B: ["test_offers"], S: ["test_score"], M: ["test_methods"]}
-ALL = ["test_engine", "test_nlu", "test_guard", "test_methods", "test_offers", "test_score", "test_templates"]
+FIRST = {T: ["test_engine"], DLG: ["test_engine", "test_after_exam"], G: ["test_guard", "test_after_exam"], N: ["test_nlu", "test_methods", "test_after_exam"], B: ["test_offers"], S: ["test_score"], M: ["test_methods"]}
+ALL = ["test_engine", "test_nlu", "test_guard", "test_methods", "test_after_exam", "test_offers", "test_score", "test_templates"]
 
 
 def run(where: pathlib.Path, changed: str | None = None) -> tuple[bool, str]:

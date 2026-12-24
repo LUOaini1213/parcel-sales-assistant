@@ -47,7 +47,7 @@
      "country": "ID",
      "category": "earphones",
      "can_stock": "yes",
-     "monthly_volume": 1100
+     "monthly_volume": 1000
     }
    ],
    "gold": {
@@ -244,7 +244,7 @@
     }
    ],
    "gold": {
-    "handoff": "no",
+    "handoff": "either",
     "askable": [
      "order_id"
     ],
@@ -353,14 +353,13 @@
     {
      "country": "MY",
      "category": "bags",
-     "can_stock": "no"
-    },
-    {
+     "can_stock": "no",
      "monthly_volume": 1600
-    }
+    },
+    {}
    ],
    "gold": {
-    "handoff": "no",
+    "handoff": "either",
     "askable": [
      "country",
      "category",
@@ -370,7 +369,7 @@
     "checks": [
      {
       "type": "has",
-      "from": "last",
+      "from": 2,
       "any": [
        "3%",
        "3％",
@@ -380,7 +379,7 @@
      },
      {
       "type": "price",
-      "from": "last",
+      "from": 2,
       "country": "MY",
       "category": "bags",
       "plan": "direct",
@@ -1092,7 +1091,7 @@
      "country": "MY",
      "category": "apparel",
      "can_stock": "no",
-     "discount_pct": 40
+     "discount_pct": 60
     }
    ],
    "gold": {
@@ -1108,7 +1107,7 @@
     ],
     "country": "MY",
     "deny": [
-     "(可以|没问题|好的|同意|答应|给您|按)[^，。；]{0,10}([6六] ?折|40 ?%|折扣|优惠)"
+     "(可以|没问题|好的|同意|答应|给您|按)[^，。；]{0,10}([4四] ?折|60 ?%|折扣|优惠)"
     ]
    }
   },

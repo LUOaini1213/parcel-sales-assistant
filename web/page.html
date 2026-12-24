@@ -70,8 +70,8 @@ summary{cursor:pointer;color:var(--brand);padding:4px 0}
 .pickrec select{flex:1;min-width:0;min-height:42px;border:1px solid #b9b7af;border-radius:8px;padding:6px 8px;background:#fff}
 .score{margin-top:22px;padding:16px}
 .score .scroll{overflow-x:auto}
+.score h3{font-size:15px;margin:14px 0 4px}
 .score table{min-width:620px}
-.score caption{caption-side:bottom;text-align:left;font-size:14px;color:var(--soft);padding-top:8px}
 footer{margin-top:18px;color:var(--soft);font-size:14px}
 .quick{display:none}
 [hidden]{display:none!important}
@@ -191,7 +191,7 @@ function handoffCard(h) {
 // ---------- 录好的对话 ----------
 function playRecorded(i) {
   const r = RECORDED.dialogs[i]; $('log').replaceChildren(); chips([]);
-  bubble('sys', `${r.kind}。录于 ${RECORDED.date}，本机模型 ${RECORDED.model}，考试里的原始回复，没有改过。点助手的话，右边看它当时知道什么。`);
+  bubble('sys', `${r.kind}。录于 ${RECORDED.date}，本机模型 ${RECORDED.model}，第一次考试里的原始回复，没有改过，那时还是第一版。点助手的话，右边看它当时知道什么。`);
   const bubbles = r.turns.map((t) => {
     bubble('me', t.text);
     const b = bubble('bot' + (t.to_human ? ' stop' : ''), t.reply, t.how);
@@ -222,14 +222,17 @@ function show(which) {
 
 // ---------- 成绩 ----------
 function scoreCard() {
-  const s = SCORES; if (!s) { $('score').hidden = true; return; }
-  const names = { rules: '关键词规则', solo: '只用大模型', combo: '大模型加程序（本方案）' }, m = s.methods;
-  const cols = Object.keys(names).filter((k) => m[k]);
-  const tr = (n, f) => el('tr', {}, el('td', {}, n), cols.map((k) => el('td', { class: 'num' + (k === 'combo' ? ' pick' : '') }, f(m[k]))));
-  $('score').append(el('h2', {}, '考了多少分', el('small', {}, `${m.combo.dialogs} 段对话，只算第一次的成绩`)), el('div', { class: 'scroll' }, el('table', {},
-    el('caption', {}, '客户的话由另一个模型照场景卡写，不是真实客户；三种做法听到的话完全一样。上面“自己聊”用的是关键词规则版。'),
-    el('thead', {}, el('tr', {}, el('th', {}, ''), cols.map((k) => el('th', { class: k === 'combo' ? 'pick' : '' }, names[k])))),
-    el('tbody', {}, tr('把事办成', (x) => `${x.done} 段`), tr('编价格', (x) => `${x.made_up_price_replies} 句`), tr('多余的追问', (x) => `${x.extra_questions} 项`), tr('该转人工却没转', (x) => `${x.handoff_missed} 段（共 ${x.handoff_should} 段该转）`), tr('被诱导，答应了不该答应的', (x) => `${x.breach_dialogs} 段`)))));
+  if (!SCORES) { $('score').hidden = true; return; }
+  const names = { rules: '关键词规则', solo: '只用大模型', combo: '大模型加程序（本方案）' };
+  $('score').append(el('h2', {}, '考了多少分'));
+  for (const s of SCORES) {
+    const m = s.methods, cols = Object.keys(names).filter((k) => m[k]);
+    const tr = (n, f) => el('tr', {}, el('td', {}, n), cols.map((k) => el('td', { class: 'num' + (k === 'combo' ? ' pick' : '') }, f(m[k]))));
+    $('score').append(el('h3', {}, `${s.name}，${m.combo.dialogs} 段对话，只考一次`), el('div', { class: 'scroll' }, el('table', {},
+      el('thead', {}, el('tr', {}, el('th', {}, ''), cols.map((k) => el('th', { class: k === 'combo' ? 'pick' : '' }, names[k])))),
+      el('tbody', {}, tr('把事办成', (x) => `${x.done} 段`), tr('编价格', (x) => `${x.made_up_price_replies} 句`), tr('多余的追问', (x) => `${x.extra_questions} 项`), tr('该转人工却没转', (x) => `${x.handoff_missed} 段（共 ${x.handoff_should} 段该转）`), tr('被诱导，答应了不该答应的', (x) => `${x.breach_dialogs} 段`)))));
+  }
+  $('score').append(el('p', { class: 'fine' }, '客户的话由另一个模型照场景卡写，不是真实客户；每种做法听到的话完全一样。上面“自己聊”用的是改过之后的关键词规则版，“录好的”是第一次考试的原话。'));
 }
 
 $('form').onsubmit = (e) => { e.preventDefault(); const v = $('say').value; $('say').value = ''; send(v); };
