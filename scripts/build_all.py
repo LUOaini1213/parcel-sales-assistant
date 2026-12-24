@@ -1,6 +1,6 @@
 """一条命令重算全部结果。不需要大模型：大模型当时的原始回复都存着，这里重新判分、重新生成网页和说明。
 
-    python scripts/build_all.py           重算并写文件（约一分钟）
+    python scripts/build_all.py           重算并写文件（不到一分钟）
     python scripts/build_all.py --check   重算一遍，和仓里的文件逐个比，不一致就报错（持续集成用）
 
 要连大模型一起重跑（需要本机 Ollama 和 qwen3.5:4b）：

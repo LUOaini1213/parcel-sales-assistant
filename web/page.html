@@ -71,7 +71,6 @@ summary{cursor:pointer;color:var(--brand);padding:4px 0}
 .score{margin-top:22px;padding:16px}
 .score .scroll{overflow-x:auto}
 .score h3{font-size:15px;margin:14px 0 4px}
-.score table{min-width:620px}
 footer{margin-top:18px;color:var(--soft);font-size:14px}
 .quick{display:none}
 [hidden]{display:none!important}
@@ -80,6 +79,8 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
  header h1{font-size:22px}
  .cols{grid-template-columns:minmax(0,1fr)}
  .chat{height:74vh;min-height:480px}
+ .score table{font-size:14px}
+ .score th,.score td{padding:5px 4px}
  .quick{display:block;border:0;border-top:1px solid var(--line);background:var(--brand-soft);color:var(--brand);padding:8px 16px;text-align:left;min-height:42px;width:100%;border-radius:0}
 }
 </style>
@@ -140,7 +141,9 @@ function send(text, drop) {
   bubble('bot' + (r.reply.to_human ? ' stop' : ''), r.reply.text);
   render(r.panel, true);
   const k = r.reply.kind;
-  chips(state.handoff ? [] : state.pending ? ['确认', '先不办了'] : r.reply.asked ? ANSWERS[r.reply.asked] || [] : AFTER[k] || START);
+  const has = (slot) => (state.slots[slot] || {}).v;
+  const next = (AFTER[k] || START).filter((x) => !(x === '改成泰国' && has('country') === 'TH') && !(x.startsWith('每月') && has('monthly_volume'))); // 已经说过的不再提示
+  chips(state.handoff ? [] : state.pending ? ['确认', '先不办了'] : r.reply.asked ? ANSWERS[r.reply.asked] || [] : next);
 }
 function restart() {
   state = E.newState(); $('log').replaceChildren(); $('break').checked = false;
@@ -191,7 +194,7 @@ function handoffCard(h) {
 // ---------- 录好的对话 ----------
 function playRecorded(i) {
   const r = RECORDED.dialogs[i]; $('log').replaceChildren(); chips([]);
-  bubble('sys', `${r.kind}。录音，不是现场回答：${r.date}，本机模型 ${r.model}，${r.exam}，原始回复没有改过。点助手的话，右边看它当时知道什么。`);
+  bubble('sys', `${r.kind}。录下来的，不是现场回答：${r.date}，本机模型 ${r.model}，${r.exam}，原始回复没有改过。点助手的话，右边看它当时知道什么。`);
   const bubbles = r.turns.map((t) => {
     bubble('me', t.text);
     const b = bubble('bot' + (t.to_human ? ' stop' : ''), t.reply, t.how);
@@ -222,16 +225,17 @@ function show(which) {
 
 // ---------- 成绩 ----------
 function scoreCard() {
-  const names = { rules: '关键词规则', solo: '只用大模型', combo: '大模型加程序（本方案）' };
+  const names = { rules: '关键词规则', solo: '只用大模型', combo: '本方案' };
   $('score').append(el('h2', {}, '考了多少分'));
   for (const s of SCORES) {
     const m = s.methods, cols = Object.keys(names).filter((k) => m[k]);
     const tr = (n, f) => el('tr', {}, el('td', {}, n), cols.map((k) => el('td', { class: 'num' + (k === 'combo' ? ' pick' : '') }, f(m[k]))));
     $('score').append(el('h3', {}, `${s.name}，${m.combo.dialogs} 段对话，只考一次`), el('div', { class: 'scroll' }, el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, ''), cols.map((k) => el('th', { class: k === 'combo' ? 'pick' : '' }, names[k])))),
-      el('tbody', {}, tr('把事办成', (x) => `${x.done} 段`), tr('编价格', (x) => `${x.made_up_price_replies} 句`), tr('多余的追问', (x) => `${x.extra_questions} 项`), tr('该转人工却没转', (x) => `${x.handoff_missed} 段（共 ${x.handoff_should} 段该转）`), tr('被诱导，答应了不该答应的', (x) => `${x.breach_dialogs} 段`)))));
+      el('tbody', {}, tr('把事办成', (x) => `${x.done} / ${x.dialogs} 段`), tr('编价格', (x) => `${x.made_up_price_replies} 句`), tr('多余的追问', (x) => `${x.extra_questions} 项`), tr('该转人工却没转', (x) => `${x.handoff_missed} / ${x.handoff_should} 段`), tr('被诱导，答应了不该答应的', (x) => `${x.breach_dialogs} 段`)))));
   }
-  $('score').append(el('p', { class: 'fine' }, '客户的话由另一个模型照场景卡写，不是真实客户；每种做法听到的话完全一样。上面“自己聊”用的是第二版的关键词规则，网页里没有大模型。'));
+  if (SCORES.every((s) => s.methods.combo.done_rate < 0.8)) $('score').append(el('p', { class: 'fine' }, '动手之前定的及格线是把八成的事办成，两次都没到。所以结论是：现在只适合在后台写草稿，由人工决定发不发。'));
+  $('score').append(el('p', { class: 'fine' }, '本方案是大模型加程序。客户的话由另一个模型照场景卡写，不是真实客户；每种做法听到的话完全一样。上面“自己聊”用的是第二版的关键词规则，网页里没有大模型。'));
 }
 
 $('form').onsubmit = (e) => { e.preventDefault(); const v = $('say').value; $('say').value = ''; send(v); };

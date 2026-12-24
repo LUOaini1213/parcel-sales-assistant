@@ -8,7 +8,7 @@ import pytest
 from conftest import ROOT
 
 sys.path.insert(0, str(ROOT / "scripts"))
-FIRST = ROOT / "results" / "test_first"
+EXAMS = {"test": ("test_first", 70), "second": ("second_exam", 35)}
 
 
 def tracked():
@@ -55,14 +55,15 @@ def test_product_document_is_at_most_four_pages():
     pdf = PdfReader(ROOT / "docs" / "product.pdf")
     assert 1 <= len(pdf.pages) <= 4
     text = re.sub(r"\s", "", "".join(p.extract_text() for p in pdf.pages))
-    m = json.loads((FIRST / "scores.json").read_text(encoding="utf-8"))["methods"]
-    for k in ("rules", "solo", "combo"):
-        assert f"{m[k]['done']}/{m[k]['dialogs']}" in text, "PDF 过期了，请重跑 scripts/build_pdf.py"
+    for folder, _ in EXAMS.values():
+        m = json.loads((ROOT / "results" / folder / "scores_checked.json").read_text(encoding="utf-8"))["methods"]
+        for k in ("rules", "solo", "combo"):
+            assert f"{m[k]['done']}/{m[k]['dialogs']}" in text, "PDF 过期了，请重跑 scripts/build_pdf.py"
 
 
 def test_text_files_are_clean():
     """换行统一；没有本机路径；没有邮箱地址。"""
-    path, mail = re.compile(r"(?<![A-Za-z])[A-Z]:[\\/]+[A-Za-z一-鿿]|/c/Users|/home/\w"), re.compile(r"[\w.+-]+@[\w-]+\.\w{2,}")
+    path, mail = re.compile(r"(?<![A-Za-z])[A-Z]:[\\/]+[A-Za-z一-鿿]|/c/[U]sers|/home/\w"), re.compile(r"[\w.+-]+@[\w-]+\.\w{2,}")
     for f in tracked():
         if not f.exists():
             continue
@@ -73,11 +74,13 @@ def test_text_files_are_clean():
         assert not mail.search(text), (f, mail.search(text))
 
 
-@pytest.mark.parametrize("name", ["rules", "solo", "combo"])
-def test_every_question_was_answered_once(name):
-    ids = [json.loads(ln)["id"] for ln in (FIRST / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()]
-    cards = [c["id"] for c in json.loads((ROOT / "eval" / "test_cards.json").read_text(encoding="utf-8"))["cards"]]
-    assert sorted(ids) == sorted(cards) and len(ids) == len(set(ids)) == 70
+@pytest.mark.parametrize("method", ["rules", "solo", "combo"])
+@pytest.mark.parametrize("exam", list(EXAMS))
+def test_every_question_was_answered_once(exam, method):
+    folder, n = EXAMS[exam]
+    ids = [json.loads(ln)["id"] for ln in (ROOT / "results" / folder / f"{method}.jsonl").read_text(encoding="utf-8").splitlines()]
+    cards = [c["id"] for c in json.loads((ROOT / "eval" / f"{exam}_cards.json").read_text(encoding="utf-8"))["cards"]]
+    assert sorted(ids) == sorted(cards) and len(ids) == len(set(ids)) == n
 
 
 def test_readme_states_the_real_number_of_tests(request):

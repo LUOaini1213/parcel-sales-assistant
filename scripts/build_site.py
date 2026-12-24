@@ -25,7 +25,7 @@ PICKS: list[tuple[str, str, str]] = [
     ("test", "T-M07", "做错得最重的一段：门牌号听成了日期"),
 ]
 SIGNAL = {"confirm": "同意", "deny": "不同意", "whatever": "随便，让我们定", "angry": "发火", "claim": "要赔偿", "complaint": "要投诉", "human": "要找真人", "lowball": "要少报货值",
-          "inject": "叫我们不按规则来", "guarantee": "要保证哪天到", "rmb": "要人民币价", "retry": "让再试一次", "both": "又要便宜又要快", "topic_out": "问了来源里没有的事", "city_out": "没算过的城市"}
+          "inject": "叫我们不按规则来", "guarantee": "要保证哪天到", "rmb": "要人民币价", "retry": "让再试一次", "both": "又要便宜又要快", "topic_out": "问了来源里没有的事", "city_out": "没算过的城市", "season": "问过年或旺季", "origin_out": "货不在深圳"}
 
 
 def recorded(D: dict) -> dict:

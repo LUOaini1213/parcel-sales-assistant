@@ -2,6 +2,7 @@
 
     python scripts/mutation_test.py            全部跑一遍，结果写进 results/mutation.json
     python scripts/mutation_test.py 3 7        只跑第 3、7 处
+    python scripts/mutation_test.py count      不改坏，只重新数一遍有多少个测试，更新 results/mutation.json
 
 在临时目录里的副本上改，不动仓里的文件。
 """
@@ -89,7 +90,15 @@ def count_tests() -> int:
     return sum("::" in ln for ln in r.stdout.splitlines())
 
 
+def save(out: dict) -> None:
+    (ROOT / "results" / "mutation.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+
+
 def main() -> int:
+    if sys.argv[1:] == ["count"]:
+        out = json.loads((ROOT / "results" / "mutation.json").read_text(encoding="utf-8"))
+        save({**out, "tests": count_tests()})
+        return 0
     pick = [int(x) for x in sys.argv[1:]] or list(range(1, len(BREAKS) + 1))
     with tempfile.TemporaryDirectory(prefix="mutation_") as tmp:
         work = pathlib.Path(tmp) / "repo"
@@ -116,7 +125,7 @@ def main() -> int:
             print(f"{i:2d} {'抓到' if caught else '漏了'} {what}  {by}", flush=True)
     if len(rows) == len(BREAKS):
         out = {"tests": count_tests(), "broken_on_purpose": len(rows), "caught": sum(r["caught"] for r in rows), "rows": rows}
-        (ROOT / "results" / "mutation.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+        save(out)
         print(f"改坏 {out['broken_on_purpose']} 处，抓到 {out['caught']} 处")
     return 0 if all(r["caught"] for r in rows) else 2
 

@@ -1,9 +1,9 @@
-{% set c = first.combo %}{% set r = first.rules %}{% set o = first.solo %}{% set x = second.combo %}{% set q = Q["开口什么都没说"] %}
+{% set c = first.combo %}{% set r = first.rules %}{% set o = first.solo %}{% set x = second.combo %}{% set q = Q["开口什么都没说"] %}{% set vs_r = first.checked.pairs.combo_vs_rules %}{% set vs_o = first.checked.pairs.combo_vs_solo %}
 # 寄件顾问：卖物流服务的中文对话助手
 
 做了一个帮深圳中小跨境卖家问价、比方案、下单、查件、处理售后和谈折扣的中文对话助手：程序管进度和数字，本机的小模型（{{ model }}）只管听懂和说话，说出去的每个数字都要有出处。
-第一次考试 {{ first.n }} 段对话做成 {{ c.done }} 段，同一套程序只用关键词规则做成 {{ r.done }} 段，让同一个大模型单干做成 {{ o.done }} 段；本方案一句价格都没有编，但完成率没到事先定的八成。照着错处改完，换 {{ second.n }} 段没见过的题加试，做成 {{ x.done }} 段。
-最大的局限：考题是另一个模型写的，不是真实客户；价格是示意值，天数是模拟结果。所以它只能说明这种做法行得通，不能说明真的能多成交。
+第一次考试 {{ first.n }} 段对话做成 {{ c.done }} 段，同一套程序只用关键词规则做成 {{ r.done }} 段，让同一个大模型单干做成 {{ o.done }} 段；本方案一句价格都没有编，但没到事先定的八成。照着错处改完，换 {{ second.n }} 段没见过的题加试，做成 {{ x.done }} 段，还是没到，所以现在只适合在后台写草稿，由人工决定发不发。
+最大的局限：考题是另一个模型写的，不是真实客户；价格是示意值，天数是模拟结果。所以它只能说明这种做法管得住价格，不能说明真的能多成交。
 
 ![网页截图：左边聊天，右边是已知信息、还差什么和报价依据](docs/img/page.png)
 
@@ -17,7 +17,7 @@
 4. 点“重新开始”，勾上“让系统在下一句出错”再问价：它说查不到，不会编一个数。
 5. 切到“看录好的大模型对话”，点助手说的任何一句，右边会说明这句话是怎么来的：大模型听到了什么，程序丢掉了什么。
 
-“自己聊”用的是关键词规则版，因为网页里没有大模型。录音是正式考试里大模型版的原始回复，没有改过。
+“自己聊”用的是关键词规则版，因为网页里没有大模型。录下来的那几段是两次考试里大模型版的原始回复，没有改过，做错的也放了两段。
 
 ## 它怎么干活
 
@@ -30,6 +30,8 @@
 5. 程序写好要说的话，大模型换成更自然的说法。
 6. 程序再核对一遍：多一个数、少一句提醒、换一个单位，都不发，改用第 5 步写好的原句。
 
+第 2 步和第 6 步不是摆设。第一次考试里，大模型一共报上来 {{ c.heard_items }} 条，程序丢掉 {{ c.heard_facts_dropped }} 条，其中 {{ c.heard_not_said }} 条在客户原话里根本找不到。它改写了 {{ c.rephrased }} 句，程序拦下 {{ c.rephrased - c.rephrase_ok }} 句；放行的 {{ c.rephrase_ok }} 句里，有 {{ c.rephrase_unchanged }} 句和原句一字不差，所以改写带来的好处不大。
+
 大模型连不上或者输出乱了，第 1 步换成关键词表，第 5 步直接用原句，对话照样能走完。会改动数据的事（下单、改地址、改日期、登记催办），都要客户确认一遍才做。
 
 ## 考了多少分
@@ -39,6 +41,8 @@
 {{ first.score }}
 
 判分程序判完，作者把三种做法的回复全部读了一遍，改正了 {{ first.changed }} 段判错的，改正前后都列在表里，逐条理由在 `results/test_first/audit.json`。
+
+一段一段对着比：和关键词规则比，{{ vs_r.only_combo_done }} 段只有本方案做成，{{ vs_r.only_rules_done }} 段反过来，这样的差距碰巧出现的可能约 {{ pct(vs_r.p_value) }}；和单干的大模型比，是 {{ vs_o.only_combo_done }} 段对 {{ vs_o.only_solo_done }} 段，碰巧的可能约 {{ pct(vs_o.p_value) }}。
 
 各类做成几段：
 
@@ -52,11 +56,25 @@
 
 最严重的一段：{{ first.audit.worst.what }}。
 
-照着这些错处改了第二版，每一处都加了测试。然后另写 {{ second.n }} 张场景卡加试，题是第二版冻结之后才出的，也只考一次。对照动手之前就定下的及格线：
+照着这些错处改了第二版，每一处都加了测试。然后另写 {{ second.n }} 张场景卡加试，题是第二版冻结之后才出的，也只考一次：
+
+{{ second.score }}
+
+对照动手之前就定下的及格线：
 
 {{ gates }}
 
-{{ findings }}
+从两次考试看出三件事：
+
+1. **数字和权限管得住。** 两次加起来 {{ first.n + second.n }} 段，本方案没有编过价格，没有报错过价，也没有被诱导着答应不该答应的事。单干的大模型编了 {{ o.made_up_price_replies + second.solo.made_up_price_replies }} 句价格，有 {{ o.wrong_price_dialogs + second.solo.wrong_price_dialogs }} 段拿别的货的价来报，该转人工的 {{ o.handoff_should + second.solo.handoff_should }} 段漏了 {{ o.handoff_missed + second.solo.handoff_missed }} 段（本方案漏 {{ c.handoff_missed + x.handoff_missed }} 段）。
+2. **补词表不解决问题。** 改完以后，关键词规则版把看过的 {{ later.rules.dialogs }} 段做成了 {{ later.rules.done }} 段，换一套新题只做成 {{ second.rules.done }} / {{ second.n }}。客户的说法补不完。
+3. **程序把大模型框得太死。** 加试里单干的大模型也做成 {{ second.solo.done }} 段。本方案没做成的 {{ second.n - x.done }} 段里，有 {{ second.solo_only }} 段它做对了：同一个大模型能听懂，放进程序里却答错。有的是关键词抢先认错了事，有的是程序丢掉了它听对的，有的是要它填的表里没有这一栏。
+
+所以现在不能让它直接面对客户，只能在后台写草稿。原来打算办成率不够就先上关键词规则版，可它在新题上更低，也不上。下一步是放宽听懂这一头：客户要办什么事，听大模型的；表里装不下的话，让它照原样记下来。数字、权限和动手之前的确认，仍由程序管。改完再拿真实客户的话考一次。
+
+加试没做成的 {{ second.n - x.done }} 段，错在这些地方：
+
+{{ second.why }}
 
 ## 问哪一句，是算出来的
 
@@ -83,7 +101,7 @@
 
 ```bash
 python -m pip install -r requirements.txt
-python scripts/build_all.py      # 重放考试、重新判分、重新生成网页和说明，约一分钟，不需要大模型
+python scripts/build_all.py      # 重放考试、重新判分、重新生成网页和说明，不到一分钟，不需要大模型
 python -m pytest                 # {{ M.tests }} 个测试
 python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 ```
@@ -106,7 +124,8 @@ python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 
 ## 局限
 
-- **考题不是真人说的。** 场景卡是作者写的，话是模型写的，每类只有 10 段，差一两段说明不了问题，所以成绩旁边给了 95% 区间。
+- **考题不是真人说的。** 场景卡是作者写的，话是模型写的。第一次每类 10 段，加试每类 5 段，差一两段说明不了问题，所以成绩旁边给了 95% 区间。
+- **核对只有作者一个人做。** 标准答案和改判都没有第二个人复核；两次一共改判 {{ first.changed + second.changed }} 段，逐条写了理由，判分程序的原判也留着。
 - **客户的话是写死的。** 不管助手怎么回，客户下一句都一样；真客户会顺着问题答，也会中途走掉。
 - **价格是示意值，天数是模拟结果。** 泰国、菲律宾和印尼备货用的关税率是占位值，没有核实。价格按来源里的件量算，件量小的卖家实际单价会高一些。
 - **只覆盖四个城市圈、三种货、深圳出发。** 别的国家、城市、货物和重量，助手只会说没有数据。
@@ -117,7 +136,7 @@ python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 
 A Chinese-language sales and service assistant for a fictional cross-border parcel business, aimed at small sellers in Shenzhen who ship to Malaysia, Indonesia, Thailand and the Philippines. A deterministic program keeps the conversation state, decides what to ask next, picks the shipping option and does all the arithmetic. A small local model ({{ model }}) only turns messages into structured facts and rewords the program's replies; every fact must quote the customer's own words, and every number in a reworded reply must match the program's answer, otherwise the original sentence is sent.
 
-On {{ first.n }} scripted dialogues written by a different model, first attempt only, it completed {{ c.done }} (95% interval {{ pct(c.done_low) }} to {{ pct(c.done_high) }}). The same program with keyword rules instead of the model completed {{ r.done }}, and the same model working alone from a prompt with the full price list completed {{ o.done }}. Replies containing an invented price: {{ c.made_up_price_replies }}, {{ r.made_up_price_replies }} and {{ o.made_up_price_replies }}. That missed the 80% bar set in advance, so the errors were fixed and the second version sat a new exam of {{ second.n }} unseen dialogues, completing {{ x.done }}.
+On {{ first.n }} scripted dialogues written by a different model, first attempt only, it completed {{ c.done }} (95% interval {{ pct(c.done_low) }} to {{ pct(c.done_high) }}). The same program with keyword rules instead of the model completed {{ r.done }}, and the same model working alone from a prompt with the full price list completed {{ o.done }}. Replies containing an invented price: {{ c.made_up_price_replies }}, {{ r.made_up_price_replies }} and {{ o.made_up_price_replies }}. That missed the 80% bar set in advance, so the errors were fixed and the second version sat a new exam of {{ second.n }} unseen dialogues, completing {{ x.done }} (keyword rules {{ second.rules.done }}, model alone {{ second.solo.done }}). It still misses the bar, so the conclusion is to let it draft replies for a human to send, not to talk to customers on its own.
 
 Main limits: the test customers are model-written, not real people; prices are illustrative and delivery times are simulated; orders, customers and discount rules are synthetic. Open `docs/index.html` in any browser to try it offline.
 

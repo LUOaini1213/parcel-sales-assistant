@@ -1,7 +1,7 @@
 {
- "tests": 309,
+ "tests": 313,
  "broken_on_purpose": 39,
- "caught": 38,
+ "caught": 39,
  "rows": [
   {
    "no": 1,
@@ -119,8 +119,8 @@
    "no": 17,
    "file": "engine/dialog.js",
    "what": "追问没完没了",
-   "caught": false,
-   "by": ""
+   "caught": true,
+   "by": "tests/test_engine.py::test_after_three_questions_it_stops_asking"
   },
   {
    "no": 18,

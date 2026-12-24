@@ -192,10 +192,10 @@ def test_other_peoples_orders_stay_private(talk):
 
 
 def test_after_three_questions_it_stops_asking(talk):
-    """问满三次，客户答的又是别的，就用默认值报价，不再追问。"""
-    r = [x["reply"] for x in talk("想寄东西出去，多少钱", "菲律宾", "能提前备货", "耳机")]
+    """问满三次就不再问：寄什么货还不知道，也按平均价报，并且说明白。"""
+    r = [x["reply"] for x in talk("想寄东西出去，多少钱", "菲律宾", "能提前备货", "要快")]
     assert [x["asked"] for x in r[:3]] == ["country", "can_stock", "priority"]
-    assert r[3]["kind"] == "quote" and "先按便宜优先选" in r[3]["text"]
+    assert r[3]["kind"] == "quote" and "三种货混着寄的平均价" in r[3]["text"]
 
 
 def test_damage_collects_three_things_then_hands_over(talk):
