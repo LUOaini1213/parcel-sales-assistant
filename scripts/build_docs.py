@@ -57,7 +57,7 @@ def context() -> dict:
         rows = []
         for cc, c in D["offers"]["countries"].items():
             q = {x["slot"]: x for x in e.call("questions", slots={"country": cc}, useful=SLOTS)}
-            say = lambda k: "不问" if k not in q else f"问，{pct(q[k]['flips'])} 的情况下会换寄法" if q[k]["flips"] else f"问，价格最多差 {pct(q[k]['spread'])}"   # noqa: E731,B023
+            say = lambda k: "不问，怎么答结果都一样" if k not in q else ("要问，直接决定选哪种寄法" if q[k]["flips"] == 1 else f"要问，{pct(q[k]['flips'])} 的情况会换寄法") if q[k]["flips"] else f"要问，价格最多差 {pct(q[k]['spread'])}"   # noqa: E731,B023
             rows.append([c["name"], *(say(k) for k in SLOTS)])
     ask = table(["寄到", *(slots[k]["label"] for k in SLOTS)], rows)
     prices = table(["寄到", "寄法", "T 恤", "无线耳机", "帆布包", "一半包裹", "九成包裹"],

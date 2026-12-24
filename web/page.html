@@ -99,7 +99,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
   <div class="log" id="log" role="log" aria-live="polite" tabindex="0" aria-label="聊天记录"></div>
   <div class="chips" id="chips"></div>
   <button class="quick" id="quick" type="button"></button>
-  <form id="form"><label for="say" hidden>想说的话</label><input id="say" autocomplete="off" maxlength="200" placeholder="像平时聊天那样说，比如：寄 T 恤到泰国多少钱"><button class="primary">发送</button></form>
+  <form id="form"><label for="say" hidden>想说的话</label><input id="say" autocomplete="off" maxlength="200" placeholder="说说要寄什么、寄到哪"><button class="primary">发送</button></form>
   <div class="tools" id="tools"><button type="button" id="again">重新开始</button><label><input type="checkbox" id="break">让系统在下一句出错，看它会不会乱编</label></div>
  </div>
  <div class="side" id="side" aria-live="polite"></div>
@@ -150,14 +150,14 @@ function restart() {
 function rows(list) { return el('ul', { class: 'rows' }, list); }
 function render(p, live) {
   const side = $('side'); side.replaceChildren();
-  if (p.handoff) side.append(handoffCard(p.handoff));
+  $('quick').textContent = p.handoff ? '已经转给人工，看一起交过去了什么（点这里往下看）' : `已知 ${p.known.length} 项，还差 ${p.missing.length} 项${p.basis ? '，看价格从哪来' : ''}（点这里往下看）`;
+  if (p.handoff) { side.append(handoffCard(p.handoff)); if (p.basis) side.append(basisCard(p.basis)); else if (p.order) side.append(orderCard(p.order, p.today)); return; }
   side.append(el('section', { class: 'card' }, el('h2', {}, '已经知道的', p.need ? el('small', {}, `正在办：${p.need.name}`) : null),
     p.known.length ? rows(p.known.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.value), el('span', { class: 'tag' + (x.from === 'default' ? ' def' : '') }, x.from === 'default' ? '默认' : '客户说的'),
-      live && !p.handoff ? el('button', { class: 'x', type: 'button', 'aria-label': `撤回${x.label}`, onclick: () => send('', x.k) }, '撤回') : null))) : el('p', { class: 'empty' }, '还没有。客户说一句，这里记一条；每一条都能单独撤回。')));
-  side.append(el('section', { class: 'card' }, el('h2', {}, '还差什么', p.need && !p.handoff ? el('small', {}, `已经问了 ${p.asked} 次，最多 3 次`) : null),
-    p.missing.length ? rows(p.missing.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.why)))) : el('p', { class: 'empty' }, p.handoff ? '已经转给人工。' : p.waiting ? '不差了，等客户确认。' : p.need ? '不差了。剩下的信息改变不了结果，就不问了。' : '先看客户要办什么。')));
+      live ? el('button', { class: 'x', type: 'button', 'aria-label': `撤回${x.label}`, onclick: () => send('', x.k) }, '撤回') : null))) : el('p', { class: 'empty' }, '还没有。客户说一句，这里记一条；每一条都能单独撤回。')));
+  side.append(el('section', { class: 'card' }, el('h2', {}, '还差什么', p.need ? el('small', {}, `已经问了 ${p.asked} 次，最多 3 次`) : null),
+    p.missing.length ? rows(p.missing.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.why)))) : el('p', { class: 'empty' }, p.waiting ? '不差了，等客户确认。' : p.need ? '不差了。剩下的信息改变不了结果，就不问了。' : '先看客户要办什么。')));
   if (p.basis) side.append(basisCard(p.basis)); else if (p.order) side.append(orderCard(p.order, p.today));
-  $('quick').textContent = `已知 ${p.known.length} 项，还差 ${p.missing.length} 项${p.basis ? '，看价格从哪来' : ''}（点这里往下看）`;
 }
 function basisCard(b) {
   const col = (f) => b.plans.map((x) => el('td', { class: 'num' + (b.picked === x.plan ? ' pick' : '') }, f(x)));

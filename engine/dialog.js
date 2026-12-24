@@ -22,7 +22,7 @@
 
   function newState(customer) {
     return { customer: customer || 'K01', turn: 0, need: null, slots: {}, asked: null, askLog: {}, askCount: 0, freehand: false, both: false, miss: 0, toolFail: 0,
-      pending: null, offer: null, quoted: null, handoff: null, orders: {}, made: 0, altTold: false, log: [] };
+      pending: null, offer: null, quoted: null, handoff: null, orders: {}, made: 0, done: [], altTold: false, log: [] };
   }
   const vals = (s) => Object.fromEntries(Object.entries(s.slots).map(([k, x]) => [k, x.v]));
 
@@ -130,7 +130,7 @@
       return rest && !s.handoff ? { ...rest, free: false, text: head + rest.text } : rest || { kind: 'refuse', text: head + '您要寄到哪个国家，我按价目给您报。' };
     }
     if (!s.need) {
-      if (f.thanks) return { kind: 'chat', text: '不客气，还有要寄的随时说。' };
+      if (f.thanks || (f.confirm && s.done.length)) return { kind: 'chat', text: '不客气，还有要寄的随时说。' };
       return { kind: 'chat', text: '您好，我可以算寄到马来西亚、印尼、泰国、菲律宾的价格，也能查件、改地址。您想先办哪件？' };
     }
     if (f.thanks && !u.need && !Object.keys(u.facts).length) return { kind: 'chat', text: '不客气，还有要寄的随时说。' };
@@ -161,7 +161,7 @@
 
   function chooseNeed(D, s, u, ch) {
     let need = u.need;
-    if (!need && u.flags.confirm && s.quoted && s.need === 'quote' && !ch.added.length && !ch.changed.length) need = 'order'; // 报完价说“好”
+    if (!need && u.flags.confirm && !u.flags.thanks && s.quoted && s.need === 'quote' && !ch.added.length && !ch.changed.length) need = 'order'; // 报完价说“好”
     if (!need && s.quoted && s.need === 'quote' && u.facts.qty) need = 'order';                                               // 报完价说“20 件”
     if (!need && !s.need && ch.added.some((k) => !AFTER.includes(k))) need = 'quote'; // 先说了货、天数、预算这些，就是在问价
     if (!need && s.need && u.facts.discount_pct) need = 'volume';
@@ -411,6 +411,9 @@
   }
   function confirmStep2(s, p, reply) { s.pending = p; s.asked = null; return reply; }
 
+  // 一件事办完：记下来，等客户说下一件
+  function finish(s, p) { s.done.push(p.action); s.need = null; s.quoted = null; }
+
   // ---------- 客户确认之后才执行 ----------
   function execute(D, s, p, env) {
     s.pending = null;
@@ -419,6 +422,7 @@
       if (!r.ok) { s.pending = p; return toolFailed(D, s, r.error, 'create_order', ''); }
       s.toolFail = 0; s.made += 1; s.orders[r.order.id] = r.order;
       for (const k of ['qty', 'order_id']) delete s.slots[k];
+      finish(s, p);
       return { kind: 'done', plan: 'direct', text: `下好了（模拟）：单号 ${r.order.id}，${goods(D, p.category)} ${comma(p.qty)} 件寄${D.offers.countries[p.country].name}，一共 ${usd(p.total)} 美元。发出后九成包裹 ${num(p.p90)} 天内到。` };
     }
     if (p.action === 'change_order') {
@@ -426,9 +430,11 @@
       if (!r.ok) { s.pending = p; return toolFailed(D, s, r.error, 'change_order', ''); }
       s.toolFail = 0; s.orders[p.id] = r.order;
       for (const k of ['new_address', 'new_date']) delete s.slots[k];
+      finish(s, p);
       return { kind: 'done', text: `改好了（模拟）：${p.done}` };
     }
     s.toolFail = 0;
+    finish(s, p);
     return { kind: 'done', text: `已经登记催办（模拟）：${p.id}，晚了 ${p.late} 天。有进展人工同事会联系您。` };
   }
 
@@ -464,7 +470,7 @@
     const info = Object.entries(s.slots).filter(([, x]) => x.from !== 'default').map(([k, x]) => ({ k, label: D.slots[k].label, value: show(D, k, x.v) }));
     s.pending = null; s.asked = null; s.offer = null;
     s.handoff = { reason, why: WHY[reason], need: s.need ? D.templates[s.need].name : null, info, quoted: s.quoted, turn: s.turn };
-    const carried = info.length ? `已经一起交过去的信息：${info.map((x) => `${x.label} ${x.value}`).join('；')}。您不用再说一遍。` : '';
+    const carried = info.length ? `已经一起交过去的信息：${info.map((x) => `${x.label}：${x.value}`).join('；')}。您不用再说一遍。` : '';
     return { kind: 'handoff', text: `${head || ''}${WHY[reason]}${carried}` };
   }
 

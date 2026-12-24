@@ -143,6 +143,13 @@ def test_change_time(talk):
     assert last(talk("TS1002 改到 12 月 24 号送"))["to_human"]               # 超出能改的范围
 
 
+def test_small_talk_after_the_job_is_done(talk):
+    r = talk("耳机寄马来西亚，不备货，下单 20 件", "确认", "好的", "TS1002 到哪了")
+    assert r[2]["reply"]["kind"] == "chat" and "不客气" in r[2]["reply"]["text"] and last(r)["kind"] == "status"
+    assert last(talk("T 恤寄马来西亚，不备货，多少钱", "好的谢谢"))["kind"] == "chat"         # 道谢不等于下单
+    assert last(talk("T 恤寄马来西亚，不备货，多少钱", "不用转人工"))["to_human"] is False
+
+
 # ---------- 查件和售后 ----------
 def test_track_and_delay(talk):
     r = last(talk("TS1002 到哪了"))

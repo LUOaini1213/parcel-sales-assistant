@@ -27,7 +27,7 @@
    "default_text": "您没说是什么货，我先按三种货混着寄的平均价算。"
   },
   "can_stock": {
-   "label": "能不能提前备货",
+   "label": "能否提前备货",
    "kind": "enum",
    "values": {
     "yes": "能提前备货",
