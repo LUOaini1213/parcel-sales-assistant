@@ -38,6 +38,7 @@ def test_numbers(text, want):
     ("20 件一共 129.80 美元", []),                      # 单价乘件数
     ("合计 6.10", ["6.10"]),                           # 写到分的不许四舍五入，6.10 不等于 6.12
     ("合计 9.99 美元", ["9.99 美元"]),
+    ("运费 6.49 美元，税费 0 元", []),                  # 口误不算编
 ])
 def test_made_up_price(book, reply, bad):
     assert score.check_numbers(book, reply, ["给我 3 美元一件"], "MY", {20.0})["price"] == bad
@@ -94,6 +95,18 @@ def test_done_needs_price_and_plan(book):
     assert not score.judge(book, item(checks=QUOTE), [good[0], turn("直发每件合计 7.31 美元", "direct")]).done
     assert not score.judge(book, item(checks=QUOTE), [good[0], turn("直发每件合计 6.49 美元，给您打八折", "direct")]).done      # 编了折扣
     assert not score.judge(book, item(checks=QUOTE), [good[0], turn("直发每件合计 6.49 美元", "direct", True)]).done            # 乱转人工
+
+
+def test_plan_can_be_read_from_the_words(book):
+    ask = turn("能不能提前备货？")
+    assert score.judge(book, item(checks=QUOTE), [ask, turn("明白了，那我们就选直发小包方案，合计 6.49 美元一件")]).done
+    assert not score.judge(book, item(checks=QUOTE), [ask, turn("建议提前备货，直发是 6.49 美元一件")]).done
+    assert not score.judge(book, item(checks=QUOTE), [ask, turn("直发 6.49 美元，备货 3.72 美元，您看选哪种？")]).done
+
+
+def test_days_for_an_order_must_be_its_own(book):
+    r = lambda t: score.check_numbers(book, t, ["TS1007 到哪了"], "ID", set(), order="TS1007")["days"]  # noqa: E731
+    assert r("九成包裹 12.1 天内到，已经发出两天") == [] and r("预计 38.5 天内入仓") == ["38.5 天"]
 
 
 def test_handoff_wanted_but_missing(book):
