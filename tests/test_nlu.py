@@ -144,3 +144,9 @@ def test_one_number_has_one_meaning(engine):
     raw = {"facts": [{"k": "item_price", "v": "8", "q": "8 美元"}], "drop": [], "flags": [], "need": "quote"}
     r = engine.call("step", state=engine.call("new"), text="寄泰国，不备货，总价不能超过 8 美元", nlu=raw)
     assert r["state"]["slots"]["budget_usd"]["v"] == 8 and "item_price" not in r["state"]["slots"]
+
+
+def test_unrelated_words_are_not_a_yes_to_stocking(engine):
+    assert verify(engine, "这次先寄 30 件吧，方便吗", facts=[("can_stock", "yes", "方便吗")])["ok"]["facts"] == {}
+    asked = {"known": {}, "need": "quote", "asked": "can_stock"}
+    assert verify(engine, "方便的", facts=[("can_stock", "yes", "方便的")], ctx=asked)["ok"]["facts"]["can_stock"]["v"] == "yes"

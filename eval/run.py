@@ -30,6 +30,8 @@ def load_items(name: str) -> list[dict]:
     said = json.loads((HERE / f"{name}_dialogs.json").read_text(encoding="utf-8"))["dialogs"]
     out = []
     for c in cards:
+        if name == "dev" and not said.get(c["id"], {}).get("turns"):
+            continue                                         # 开发题可以边写边用，没写好的先跳过
         turns = said[c["id"]]["turns"]
         if len(turns) != len(c["facts"]):
             raise ValueError(f"{c['id']} 的句数和场景卡对不上")

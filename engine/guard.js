@@ -6,7 +6,8 @@
   const { normalize, findNumbers } = typeof module !== 'undefined' && module.exports ? require('./num.js') : PSA.num;
 
   const BANNED = ['保证', '一定', '肯定', '绝对', '免费', '赔', '打折', '优惠', '最低价', '准时', '包到', '放心', '承诺', '人工', '随时可以取消', '限时'];
-  const PLACES = ['马来西亚', '印尼', '泰国', '菲律宾', '巴生谷', '雅加达', '曼谷', '马尼拉', '越南', '新加坡'];
+  // 地名：原句里没有的不许多出来；把“菲律宾”说成“马尼拉”可以，因为价目就是送到那里的
+  const PLACES = { 马来西亚: '马来西亚', 巴生谷: '马来西亚', 吉隆坡: '马来西亚', 印尼: '印尼', 雅加达: '印尼', 泰国: '泰国', 曼谷: '泰国', 菲律宾: '菲律宾', 马尼拉: '菲律宾', 越南: '', 新加坡: '', 香港: '', 广州: '', 义乌: '' };
   const COUNT_OF_ONE = /^(件|个|种|份|批|单|次|票|位|条|项|遍|)$/;
   const unitKind = (u) => (/^(美元|美金|美刀|usd|刀)$/.test(u) ? '美元' : /^(元|块|块钱|人民币|rmb)$/.test(u) ? '人民币' : u);
 
@@ -41,7 +42,7 @@
       if (allow.length) for (const m of t.matchAll(re())) if (!allow.includes(Number(m[1]))) return bad(`${label}后面的数对不上`);
     }
     for (const w of BANNED) if (t.includes(w) && !base.includes(w)) return bad(`多了“${w}”`);
-    for (const p of PLACES) if (t.includes(p) && !base.includes(p)) return bad(`多了地名“${p}”`);
+    for (const [p, home] of Object.entries(PLACES)) if (t.includes(p) && !base.includes(p) && !(home && base.includes(home))) return bad(`多了地名“${p}”`);
     const ids = (x) => new Set(x.toUpperCase().match(/TS\s*\d{4}/g) || []);
     const a = ids(base), b = ids(t);
     for (const x of b) if (!a.has(x)) return bad(`单号变了：${x}`);

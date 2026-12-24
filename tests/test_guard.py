@@ -19,6 +19,7 @@ def test_good_rewording_passes(engine, reply):
     assert ok(engine, reply, GOOD)
     assert ok(engine, reply, reply["text"])
     assert ok(engine, reply, GOOD.replace("九成", "90% 的"))
+    assert ok(engine, reply, GOOD.replace("马来西亚", "马来西亚吉隆坡"))      # 价目本来就是送到那里的
 
 
 @pytest.mark.parametrize("old,new", [
@@ -33,6 +34,7 @@ def test_good_rewording_passes(engine, reply):
     ("想下单", "保证准时，想下单"),                      # 多了承诺
     ("想下单", "给您打九折，想下单"),                     # 多了折扣
     ("马来西亚", "泰国"),                              # 换了国家
+    ("马来西亚", "马来西亚和曼谷"),                      # 多了别国的城市
     ("建议走直发小包", "建议提前备货，直发小包也行"),       # 换了推荐
     ("想下单告诉我件数就行。", "## 下单\n* 告诉我件数"),    # 带排版符号
 ])

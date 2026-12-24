@@ -336,6 +336,9 @@
     human: /人工|真人|活人|客服|经理|领导|主管|负责人|老板|不想.{0,4}机器/,
   };
 
+  // 能不能备货、更看重什么，也得沾点边才算数（把“方便吗”当成能备货就错了）；刚问过这一项的除外
+  const FACT_CUE = { can_stock: /备|囤|屯|压|存|仓|提前|先(发|运|寄|送)|一批|有单|出单|接单|来单|下单|卖|代发|直接|一件/, priority: /便宜|省|价|钱|成本|划算|贵|快|急|早|时效|速度|慢|赶/ };
+
   function verify(D, rawJson, rawText, ctx) {
     const text = normalize(rawText), flat = squash(text);
     const out = { need: null, facts: {}, drop: [], flags: {}, by: 'llm' }, dropped = [];
@@ -346,6 +349,7 @@
       const k = f && f.k, q = f ? String(f.q || '') : '';
       if (!(k in D.slots)) { reject(k, '没有这一项'); continue; }
       if (!q || !inText(q, flat)) { reject(k, `原话里没有“${q}”`); continue; }
+      if (FACT_CUE[k] && ctx.asked !== k && !FACT_CUE[k].test(q)) { reject(k, `“${q}”看不出这个意思`); continue; }
       const got = checkValue(D, k, String(f.v == null ? '' : f.v), q, text, ctx);
       if (got.v === undefined) reject(k, got.why);
       else { out.facts[k] = { v: got.v, q }; if (got.city) out.flags.city_out = got.city; }
