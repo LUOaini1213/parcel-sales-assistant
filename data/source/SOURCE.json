@@ -1,0 +1,38 @@
+{
+  "说明": "这个文件夹里的文件原样复制自作者的另一个仓，没有改动。价格、天数、手续都只从这里取。",
+  "repo": "https://github.com/LUOaini1213/cross-border-solution-kit",
+  "commit": "ee06221d5b227a72bdbd54425ab2caf0763339aa",
+  "copied_on": "2026-12-24",
+  "来源仓里的性质": {
+    "运费和操作费": "示意值，不是任何公司的价目",
+    "天数": "模拟结果，不是实际记录；港口机场停留时间用世界银行 LPI 2.0（2024，CC BY 4.0）",
+    "税率和手续": "标了已核实的来自官方网页，其余是占位值或没有核实",
+    "客户和件量": "虚构"
+  },
+  "files": {
+    "results.json": {
+      "from": "results/consumer_ecom_sea/results.json",
+      "sha256": "fd2a4e1422ef999f24d52d76198dc530e7b9f39dc9339c69521ebc87ea5dc61e"
+    },
+    "rfq.yaml": {
+      "from": "templates/consumer_ecom_sea/rfq.yaml",
+      "sha256": "28f25c34aff4bb3086364d83e1d16977d42de231c6cc2f8ca2a1ada3f0e026e9"
+    },
+    "rates.yaml": {
+      "from": "data/reference/rates.yaml",
+      "sha256": "223c0e10374e471401ac9a484d135f0b050cc87337aed5ebf97ea647790b886c"
+    },
+    "regimes.yaml": {
+      "from": "data/reference/regimes.yaml",
+      "sha256": "9db6ab7b0f42ceed0e73c6f2db5d0ed78b2a9f91afa924e35e229e20a74009da"
+    },
+    "regulatory_statements.yaml": {
+      "from": "data/reference/regulatory_statements.yaml",
+      "sha256": "eabcca7e9f37913aa86067d1098a056ba90ae41a960bb027be174ad9d857a22b"
+    },
+    "sources.yaml": {
+      "from": "data/reference/sources.yaml",
+      "sha256": "b7c78bb19e18fad4c58cb0272df075fba0cea700eeb43be198a8b14a7f9404e0"
+    }
+  }
+}
