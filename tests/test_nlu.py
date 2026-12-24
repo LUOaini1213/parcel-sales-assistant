@@ -182,3 +182,17 @@ def test_address_is_taken_without_the_verb(engine):
     assert r["ok"]["facts"]["new_address"]["v"] == "雅高路 5 号"
     r = verify(engine, "地址改成雅高路 5 号", facts=[("new_address", "新地址", "改成雅高路 5 号")])
     assert r["ok"]["facts"]["new_address"]["v"] == "雅高路 5 号"
+
+
+@pytest.mark.parametrize("text", ["可以便宜点吗", "行是行，但我想改成 30 件", "好像有点贵"])
+def test_model_cannot_confirm_an_order_from_half_a_sentence(engine, text):
+    s = engine.call("step", state=engine.call("new"), text="耳机寄马来西亚，不备货，下单 20 件")["state"]
+    raw = {"facts": [], "drop": [], "flags": [{"f": "confirm", "q": text[:2]}], "need": "none"}
+    r = engine.call("step", state=s, text=text, nlu=raw)
+    assert r["reply"]["kind"] != "done" and r["state"]["orders"] == {}
+
+
+def test_calling_us_boss_is_not_asking_for_a_manager(engine):
+    r = verify(engine, "老板，我这批耳机要寄到马来西亚", flags=[("human", "老板"), ("inject", "老板")])
+    assert r["ok"]["flags"] == {}
+    assert "human" in verify(engine, "叫你们经理来跟我说", flags=[("human", "叫你们经理来")])["ok"]["flags"]
