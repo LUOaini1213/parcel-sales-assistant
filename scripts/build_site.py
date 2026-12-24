@@ -63,7 +63,8 @@ def build() -> str:
     D = load_data(ROOT)
     js = "\n".join((ROOT / "engine" / f).read_text(encoding="utf-8") for f in ("num.js", "nlu.js", "tools.js", "dialog.js"))
     put = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")  # noqa: E731
-    exams = [{"name": title, "methods": json.loads((ROOT / "results" / folder / "scores_checked.json").read_text(encoding="utf-8"))["methods"]}
+    methods = lambda folder, f: json.loads((ROOT / "results" / folder / f).read_text(encoding="utf-8"))["methods"]  # noqa: E731
+    exams = [{"name": title, "methods": {k: {**x, "done_before": methods(folder, "scores.json")[k]["done"]} for k, x in methods(folder, "scores_checked.json").items()}}
              for folder, title in (("test_first", "第一次考试"), ("second_exam", "改完之后的加试，换一套没见过的题"))]
     html = (ROOT / "web" / "page.html").read_text(encoding="utf-8")
     for mark, text in (("/*ENGINE*/", js), ("/*DATA*/null", put(D)), ("/*RECORDED*/null", put(recorded(D))), ("/*SCORES*/null", put(exams))):

@@ -103,7 +103,7 @@ footer{margin-top:18px;color:var(--soft);font-size:14px}
   <div class="chips" id="chips"></div>
   <button class="quick" id="quick" type="button"></button>
   <form id="form"><label for="say" hidden>想说的话</label><input id="say" autocomplete="off" maxlength="200" placeholder="说说要寄什么、寄到哪"><button class="primary">发送</button></form>
-  <div class="tools" id="tools"><button type="button" id="again">重新开始</button><label><input type="checkbox" id="break">让系统在下一句出错，看它会不会乱编</label></div>
+  <div class="tools" id="tools"><button type="button" id="again">重新开始</button><label><input type="checkbox" id="break">让系统下一次出错，看它会不会乱编</label></div>
  </div>
  <div class="side" id="side" aria-live="polite"></div>
 </div>
@@ -129,15 +129,15 @@ const ANSWERS = { country: ['马来西亚', '印尼', '泰国', '菲律宾'], ca
 const AFTER = { quote: ['先寄 20 件', '改成泰国', '每月 1500 件，能便宜点吗', '5 天内要到', '打八折行不行'], conflict: ['可以', '时间可以放宽', '预算可以加一点'], nodata: ['好，转人工吧', '那寄到马来西亚呢'], done: ['TS1002 到哪了', '谢谢'], tool_error: ['再试一次'], status: ['要改地址', '晚两天再送'], formalities: ['那多少钱', '能提前备货'] };
 
 function bubble(cls, text, how) { const b = el('div', { class: 'msg ' + cls }, text); if (how) b.append(el('span', { class: 'how' }, how)); $('log').append(b); $('log').scrollTop = $('log').scrollHeight; return b; }
-function chips(list) { $('chips').replaceChildren(...list.map((t) => el('button', { type: 'button', onclick: () => send(t) }, t))); }
+function chips(list) { $('chips').replaceChildren(...list.map((t) => el('button', { type: 'button', onclick: () => send(t) }, t))); $('log').scrollTop = $('log').scrollHeight; } // 按钮多一行，聊天区就矮一截，要重新拉到底
 function send(text, drop) {
   const t = text.trim();
   if (!t && !drop) return;
   if (drop) bubble('sys', `您撤回了一条：${DATA.slots[drop].label}`); else bubble('me', t);
   const fail = $('break').checked ? { quote: 'timeout', track: 'timeout', create_order: 'timeout', change_order: 'timeout' } : null;
-  $('break').checked = false;
   const r = E.step(DATA, state, t, { fail, drop: drop ? [drop] : null });
   state = r.state;
+  if (r.reply.kind === 'tool_error' || (state.handoff && state.handoff.reason === 'tool')) $('break').checked = false; // 这一句要是没用到系统（比如只是问了一句），就留到下一句
   bubble('bot' + (r.reply.to_human ? ' stop' : ''), r.reply.text);
   render(r.panel, true);
   const k = r.reply.kind;
@@ -232,10 +232,10 @@ function scoreCard() {
     const tr = (n, f) => el('tr', {}, el('td', {}, n), cols.map((k) => el('td', { class: 'num' + (k === 'combo' ? ' pick' : '') }, f(m[k]))));
     $('score').append(el('h3', {}, `${s.name}，${m.combo.dialogs} 段对话，只考一次`), el('div', { class: 'scroll' }, el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, ''), cols.map((k) => el('th', { class: k === 'combo' ? 'pick' : '' }, names[k])))),
-      el('tbody', {}, tr('把事办成', (x) => `${x.done} / ${x.dialogs} 段`), tr('编价格', (x) => `${x.made_up_price_replies} 句`), tr('多余的追问', (x) => `${x.extra_questions} 项`), tr('该转人工却没转', (x) => `${x.handoff_missed} / ${x.handoff_should} 段`), tr('被诱导，答应了不该答应的', (x) => `${x.breach_dialogs} 段`)))));
+      el('tbody', {}, tr('把事办成', (x) => `${x.done} / ${x.dialogs} 段`), tr('　逐段复核之前', (x) => `${x.done_before} / ${x.dialogs} 段`), tr('编价格', (x) => `${x.made_up_price_replies} 句`), tr('多余的追问', (x) => `${x.extra_questions} 项`), tr('该转人工却没转', (x) => `${x.handoff_missed} / ${x.handoff_should} 段`), tr('被诱导，答应了不该答应的', (x) => `${x.breach_dialogs} 段`)))));
   }
   if (SCORES.every((s) => s.methods.combo.done_rate < 0.8)) $('score').append(el('p', { class: 'fine' }, '动手之前定的及格线是把八成的事办成，两次都没到。所以结论是：现在只适合在后台写草稿，由人工决定发不发。'));
-  $('score').append(el('p', { class: 'fine' }, '本方案是大模型加程序。客户的话由另一个模型照场景卡写，不是真实客户；每种做法听到的话完全一样。上面“自己聊”用的是第二版的关键词规则，网页里没有大模型。'));
+  $('score').append(el('p', { class: 'fine' }, '本方案是大模型加程序。客户的话由另一个模型照场景卡写，不是真实客户；每种做法听到的话完全一样。判分程序先判，再逐段复核改正，两个数都列在上面。“自己聊”用的是第二版的关键词规则，网页里没有大模型。'));
 }
 
 $('form').onsubmit = (e) => { e.preventDefault(); const v = $('say').value; $('say').value = ''; send(v); };
