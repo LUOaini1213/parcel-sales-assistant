@@ -62,6 +62,26 @@ def test_flaws_are_listed_for_dialogs_counted_as_done(exam):
             assert all(max(t["max_pct"] for t in tiers if t["min_monthly"] <= facts[i.split()[1]][-1]) == 3 for i in x["ids"])
 
 
+def test_extra_run_of_the_model_alone_is_current():
+    """补测：成绩是现在的判分程序算出来的，每段都考了，改判都写了理由，引的话是真的。"""
+    from eval import solo_more
+    out, every = solo_more.grade()
+    assert load("solo_more_rules", "scores.json") == json.loads(json.dumps(out))
+    assert [len(every[k]) for k in ("test", "second")] == [70, 35]
+    flat = lambda s: re.sub(r"[\s，。！？、；：,.!?*]", "", s)                                                # noqa: E731
+    said = {it["id"]: flat("".join(t["reply"] for t in turns)) for rows in every.values() for it, turns, _ in rows}
+    for v in load("solo_more_rules", "audit.json")["verdicts"]:
+        assert v["why"] and all(flat(q) in said[v["id"]] for q in re.findall(r"“(.+?)”", v["why"]) if "提示词里没写" not in v["why"])
+
+
+def test_extra_run_only_adds_rules_the_program_already_has(D):
+    """补测的提示词，除了多出来的两条规则，和考试时一字不差；写进去的数就是程序用的数。"""
+    from assistant import prompts
+    a, b = prompts.solo_system(D, "K01", None), prompts.solo_system(D, "K01", None, more=True)
+    assert b.startswith(a) and [ln[:2] for ln in b[len(a):].split()[0:1]] == ["8."] and "\n9. " in b[len(a):]
+    assert f"往后 {D['policy']['reschedule_max_days']} 天" in b and f"超过 {D['policy']['max_qty_per_order']} 件" in b[len(a):]
+
+
 def test_everything_was_read_by_hand(exam):
     assert exam["audit"]["read_by_hand"] == {m: s["dialogs"] for m, s in exam["raw"][0]["methods"].items()}
 

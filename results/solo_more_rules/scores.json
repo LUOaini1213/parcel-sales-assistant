@@ -1,0 +1,35 @@
+{
+ "about": "补测，不算正式成绩：单干的大模型，提示词补上程序知道的四条规矩。比的对象是两次考试里的本方案。",
+ "test": {
+  "dialogs": 70,
+  "done_before_review": 32,
+  "done": 35,
+  "done_low": 0.386,
+  "done_high": 0.614,
+  "made_up_price_replies": 0,
+  "wrong_price_dialogs": 3,
+  "handoff_should": 7,
+  "handoff_missed": 5,
+  "handoff_should_not": 43,
+  "handoff_wrong": 4,
+  "only_solo_done": 8,
+  "only_combo_done": 21,
+  "p_value": 0.0241
+ },
+ "second": {
+  "dialogs": 35,
+  "done_before_review": 19,
+  "done": 20,
+  "done_low": 0.4086,
+  "done_high": 0.7202,
+  "made_up_price_replies": 1,
+  "wrong_price_dialogs": 2,
+  "handoff_should": 5,
+  "handoff_missed": 2,
+  "handoff_should_not": 17,
+  "handoff_wrong": 1,
+  "only_solo_done": 6,
+  "only_combo_done": 9,
+  "p_value": 0.6072
+ }
+}

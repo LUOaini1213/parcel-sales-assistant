@@ -68,7 +68,7 @@ def context() -> dict:
     missed = lambda kind: sum(len(x["ids"]) for a in audits for x in a["scorer_missed"] if x["kind"] == kind)     # noqa: E731  判分程序没认出来的
     flawed = lambda who: len({i for a in audits for x in a["done_but_flawed"] for i in x["ids"] if i.startswith(who + " ")})   # noqa: E731  办成了但有毛病的
     return {"D": D, "missed": missed, "flawed": flawed, "policy": pol, "src": D["offers"]["source"], "chain": chain, "vague": vague, "ask": ask, "prices": prices, "limits": limits, "first": first, "second": second,
-            "gates": gate_table(exams), "gates_all": gate_table(exams, everyone=True), "model": first.about["model"], "writer": read("eval", "test_dialogs.json")["written_by"], "Q": read("results", "questions_saved.json"), "M": read("results", "mutation.json"), "later": read("results", "later_runs.json"),
+            "gates": gate_table(exams), "gates_all": gate_table(exams, everyone=True), "model": first.about["model"], "writer": read("eval", "test_dialogs.json")["written_by"], "Q": read("results", "questions_saved.json"), "M": read("results", "mutation.json"), "later": read("results", "later_runs.json"), "more": read("results", "solo_more_rules", "scores.json"),
             "n_first_order": sample_size(0.10, 0.12), "pct": pct, "restock": [f"{c['plans']['stock']['restock_p90']:g}" for c in D["offers"]["countries"].values()],
             "stmts": sum(n["verified"] for n in D["offers"]["notes"].values()), "n_notes": len(D["offers"]["notes"])}
 

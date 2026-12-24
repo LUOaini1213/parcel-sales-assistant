@@ -64,6 +64,8 @@
 
 一段一段对着比：和关键词规则比，是 {{ vs2_r.only_combo_done }} 段对 {{ vs2_r.only_rules_done }} 段；和单干的大模型比，是 {{ vs2_o.only_combo_done }} 段对 {{ vs2_o.only_solo_done }} 段，**分不出高下**。
 
+**单干的那一版有没有被做弱？** 复查时发现，有五条规矩程序知道，单干的大模型的提示词里却没写清楚：哪些单还能改、日期最多改到哪天、“照上次再寄”指哪一单、一单最多几件、系统连着两次没有返回就转人工。最后一条没有让它丢分，补上前四条，把两套题各重做一遍（补测，不算正式成绩），做成 {{ more.test.done }} / {{ more.test.dialogs }} 和 {{ more.second.done }} / {{ more.second.dialogs }}；没补的时候是 {{ o.done }} / {{ first.n }} 和 {{ second.solo.done }} / {{ second.n }}，差不多。所以它做得差，主要不是因为少写了这几条。
+
 对照动手之前就定下的及格线：
 
 {{ gates }}
@@ -125,7 +127,7 @@ python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 | `engine/` | 对话程序，网页和评测共用 |
 | `assistant/` | 接大模型的部分，和三种做法 |
 | `eval/` | 场景卡、考题、判分程序 |
-| `results/` | 原始回复、成绩、判分明细 |
+| `results/` | 原始回复、成绩、判分明细；补测在 `solo_more_rules/` |
 
 ## 局限
 
