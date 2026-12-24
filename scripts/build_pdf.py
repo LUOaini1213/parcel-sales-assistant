@@ -1,4 +1,5 @@
 """把 docs/product.md 排成 A4 横版 PDF（docs/product.pdf）。需要 Node 和 Playwright 的 Chromium，持续集成里不跑。
+字体用思源黑体（Noto Sans SC，开源许可 OFL），因为字体会嵌进 PDF。
 
     npm install playwright && npx playwright install chromium     第一次用
     python scripts/build_pdf.py
@@ -13,10 +14,10 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CSS = """@page{size:A4 landscape;margin:11mm 12mm}
-body{font:9.6pt/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;color:#22262b;margin:0}
+body{font:9.6pt/1.5 "Noto Sans SC","Source Han Sans SC",sans-serif;color:#22262b;margin:0}
 h1{font-size:17pt;margin:0 0 4pt}h2{font-size:12.5pt;margin:12pt 0 5pt;color:#0f5f58;break-after:avoid}p{margin:4pt 0}
 table{border-collapse:collapse;width:100%;margin:5pt 0 7pt}th,td{border:.6pt solid #cfccc3;padding:3pt 5pt;vertical-align:top;text-align:left}
-th{background:#e3efec;font-weight:600}tr,.small{break-inside:avoid}td.r,th.r{text-align:right;white-space:nowrap}.n{white-space:nowrap}code{font-family:Consolas,monospace;font-size:9pt}"""
+th{background:#e3efec;font-weight:600}tr,.small{break-inside:avoid}td.r,th.r{text-align:right;white-space:nowrap}.n{white-space:nowrap}code{font-family:inherit;font-size:9pt}"""
 
 
 def inline(s: str) -> str:

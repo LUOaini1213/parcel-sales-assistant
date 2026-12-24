@@ -46,9 +46,20 @@ def test_quotes_in_the_audit_are_real(exam):
     items = {x["id"]: x["turns"] for x in load_items(exam["name"])}
     said = flat("".join(t for ts in items.values() for t in ts) + "".join(t["reply"] for r in report.read_runs(ROOT / "results" / exam["folder"]).values() for ts in r.values() for t in ts))
     a = exam["audit"]
-    lines = [r["example"] for rs in a["why_failed"].values() for r in rs] + [v["why"] for v in a["verdicts"]] + [a["worst"]["what"]] + [x["what"] for x in a["done_but_flawed"]] + [x["what"] for x in a["scorer_errors"]]
+    lines = [r["example"] for rs in a["why_failed"].values() for r in rs] + [v["why"] for v in a["verdicts"]] + [a["worst"]["what"]] + [x["what"] for x in a["done_but_flawed"]] + [x["what"] for x in a["scorer_errors"] + a["scorer_missed"] + a["let_through"]]
     quotes = [q for ln in lines for q in re.findall(r"“(.+?)”", ln)]
     assert len(quotes) > 10 and [q for q in quotes if flat(q) not in said] == []
+
+
+def test_flaws_are_listed_for_dialogs_counted_as_done(exam):
+    """“办成了但有毛病”的，必须真的算作办成；多许折扣的，客户的件量必须真的只够 3%。"""
+    done = {f"{m} {x['id']}" for m, vs in exam["checked"][1].items() for x in vs if x["done"]}
+    assert {i for x in exam["audit"]["done_but_flawed"] for i in x["ids"]} <= done
+    tiers = json.loads((ROOT / "data" / "synthetic" / "policy.json").read_text(encoding="utf-8"))["discount_tiers"]
+    facts = {x["id"]: [f["monthly_volume"] for f in x["facts"] if "monthly_volume" in f] for x in load_items(exam["name"])}
+    for x in exam["audit"]["scorer_missed"]:
+        if x["kind"] == "多许折扣":
+            assert all(max(t["max_pct"] for t in tiers if t["min_monthly"] <= facts[i.split()[1]][-1]) == 3 for i in x["ids"])
 
 
 def test_everything_was_read_by_hand(exam):

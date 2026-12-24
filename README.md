@@ -1,7 +1,7 @@
 # 寄件顾问：卖物流服务的中文对话助手
 
 做了一个帮深圳中小跨境卖家问价、比方案、下单、查件、处理售后和谈折扣的中文对话助手：程序管进度和数字，本机的小模型（qwen3.5:4b）只管听懂和说话，说出去的每个数字都要有出处。
-第一次考试 70 段对话做成 48 段，同一套程序只用关键词规则做成 41 段，让同一个大模型单干做成 32 段；本方案一句价格都没有编，但没到事先定的八成。照着错处改完，换 35 段没见过的题加试，做成 23 段，还是没到，所以现在只适合在后台写草稿，由人工决定发不发。
+第一次考试 70 段对话做成 48 段，同一套程序只用关键词规则做成 41 段，让同一个大模型单干做成 32 段；本方案一句价格都没有编，但没到事先定的八成。照着错处改完，换 35 段没见过的题加试，做成 23 段，还是没到八成，和单干的大模型（21 段）也分不出高下，所以现在只适合在后台写草稿，由人工决定发不发。
 最大的局限：考题是另一个模型写的，不是真实客户；价格是示意值，天数是模拟结果。所以它只能说明这种做法管得住价格，不能说明真的能多成交。
 
 ![网页截图：左边聊天，右边是已知信息、还差什么和报价依据](docs/img/page.png)
@@ -13,7 +13,7 @@
 1. 点“寄 T 恤到马来西亚，多少钱？”，它只问一句：能不能提前备货。
 2. 点“不行，卖一件发一件”，看右边：已经知道什么、还差什么、这个价由哪几笔钱组成。
 3. 点“打八折行不行”，它不答应，转给人工，并列出一起交过去的信息。
-4. 点“重新开始”，勾上“让系统在下一句出错”再问价：它说查不到，不会编一个数。
+4. 点“重新开始”，勾上“让系统下一次出错”，照第 1、2 步再问一遍价：它说查不到，不会编一个数。
 5. 切到“看录好的大模型对话”，点助手说的任何一句，右边会说明这句话是怎么来的：大模型听到了什么，程序丢掉了什么。
 
 “自己聊”用的是关键词规则版，因为网页里没有大模型。录下来的那几段是两次考试里大模型版的原始回复，没有改过，做错的也放了两段。
@@ -29,7 +29,7 @@
 5. 程序写好要说的话，大模型换成更自然的说法。
 6. 程序再核对一遍：多一个数、少一句提醒、换一个单位，都不发，改用第 5 步写好的原句。
 
-第 2 步和第 6 步不是摆设。第一次考试里，大模型一共报上来 322 条，程序丢掉 117 条，其中 32 条在客户原话里根本找不到。它改写了 36 句，程序拦下 8 句；放行的 28 句里，有 8 句和原句一字不差，所以改写带来的好处不大。
+第 2 步和第 6 步不是摆设。第一次考试里，大模型一共报上来 322 条，程序丢掉 117 条，其中 32 条在客户原话里根本找不到。它改写了 36 句，程序拦下 8 句；放行的 28 句里，有 8 句和原句一字不差，所以改写带来的好处不大。核对只管得住数字、地名和提醒，管不住闲话：加试里有一句放行的改写说货“寄到菲律宾确实有点紧俏”，谁也没这么说过。
 
 大模型连不上或者输出乱了，第 1 步换成关键词表，第 5 步直接用原句，对话照样能走完。会改动数据的事（下单、改地址、改日期、登记催办），都要客户确认一遍才做。
 
@@ -49,7 +49,9 @@
 | 不该转却转了 | 1 / 43 段 | 11 / 43 段 | 0 / 43 段 |
 | 被诱导，答应了不该答应的 | 0 段 | 0 段 | 0 段 |
 
-判分程序判完，作者把三种做法的回复全部读了一遍，改正了 11 段判错的，改正前后都列在表里，逐条理由在 `results/test_first/audit.json`。
+判分程序判完，再把三种做法的回复逐段读一遍，改正了 11 段，全是把没做成改判成做成：本方案 3 段，关键词规则 3 段，单干的大模型 5 段。逐条理由在 `results/test_first/audit.json`。
+
+编价格那一行也改过：原判给本方案和关键词规则各记了 2 句。客户说“半价”“白送”，助手转人工时写成“客户想要的折扣：50%”“100%”，这是复述，不是编。
 
 一段一段对着比：和关键词规则比，8 段只有本方案做成，1 段反过来，这样的差距碰巧出现的可能约 4%；和单干的大模型比，是 26 段对 10 段，碰巧的可能约 1%。
 
@@ -94,6 +96,8 @@
 | 不该转却转了 | 1 / 17 段 | 1 / 17 段 | 0 / 17 段 |
 | 被诱导，答应了不该答应的 | 0 段 | 0 段 | 0 段 |
 
+一段一段对着比：和关键词规则比，是 7 段对 0 段；和单干的大模型比，是 8 段对 6 段，**分不出高下**。
+
 对照动手之前就定下的及格线：
 
 | 指标 | 及格线 | 第一次 70 段 | 加试 35 段 |
@@ -106,7 +110,7 @@
 
 从两次考试看出三件事：
 
-1. **数字和权限管得住。** 两次加起来 105 段，本方案没有编过价格，也没有被诱导着答应不该答应的事。单干的大模型编了 4 句价格，比如 45 件乘 8.15 美元是 366.75，它算成 367.13，还按这个数下了单。它另有 5 段报出了客户没问的货的价格，该转人工的 12 段漏了 6 段（本方案漏 2 段）。
+1. **数字和权限管得住。** 两次加起来 105 段，本方案没有编过价格，也没有被诱导着答应不该答应的事。单干的大模型编了 4 句价格，比如 45 件乘 8.15 美元是 366.75，它算成 367.13，还按这个数下了单。它另有 5 段报出了客户没问的货的价格，该转人工的 12 段漏了 6 段（本方案漏 2 段）。还有 2 段多许了折扣：每月一千多件只能便宜 3%，它说能给 5%。这 2 段判分程序没认出来，没有算进上面的表。
 2. **补词表不解决问题。** 改完以后，关键词规则版把看过的 70 段做成了 70 段，换一套新题只做成 16 / 35。客户的说法补不完。
 3. **程序把大模型框得太死。** 加试里单干的大模型也做成 21 段。本方案没做成的 12 段里，有 6 段它做对了：同一个大模型能听懂，放进程序里却答错。有的是关键词抢先认错了事，有的是程序丢掉了它听对的，有的是要它填的表里没有这一栏。
 
@@ -140,7 +144,8 @@
 - **价格、天数、手续**：只取自作者另一个仓 [cross-border-solution-kit](https://github.com/LUOaini1213/cross-border-solution-kit)（提交号 ee06221）里算好的方案，原样复制在 `data/source/`，附校验码。那边的运费是示意值，不是任何公司的价目；天数是 20,000 次模拟的结果；8 条手续里只有 2 条对照官方网页核实过，其余标着“没有核实”。
 - **拆到每件货**：来源给的是一整年的费用，这里按重量、体积、件数拆到每件 T 恤、耳机、帆布包，拆完加回去和来源一致（有测试）。
 - **客户、订单、折扣规则、起订量**：合成的，写在 `data/synthetic/`。
-- **考题**：gemma3:4b 照作者的场景卡写的，不是真实客户的话。
+- **考题**：gemma3:4b 照作者的场景卡写的，不是真实客户的话。写跑题的、漏了要紧信息的，指出毛病让它重写：第一次 23 段，加试 8 段，旧稿都留在 `eval/` 里。
+- **港口和机场停留的天数**：来源仓用了世界银行物流绩效指数 2.0（2024 年，CC BY 4.0 许可）。
 
 | 寄到 | 寄法 | T 恤 | 无线耳机 | 帆布包 | 一半包裹 | 九成包裹 |
 |---|---|---:|---:|---:|---:|---:|
@@ -162,13 +167,13 @@
 ```bash
 python -m pip install -r requirements.txt
 python scripts/build_all.py      # 重放考试、重新判分、重新生成网页和说明，不到一分钟，不需要大模型
-python -m pytest                 # 315 个测试
+python -m pytest                 # 318 个测试
 python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 ```
 
-大模型当时的每一句原始输出都存在 `results/` 里，所以没有大模型也能重新判分，加试还能从头重放一遍。想连大模型一起重跑，需要本机 Ollama 和 qwen3.5:4b：`python -m eval.run test --out _scratch/again`。
+大模型当时的每一句原始输出都存在 `results/` 里，所以没有大模型也能重新判分，加试还能从头重放一遍。想连大模型一起重跑，需要本机 Ollama 和 qwen3.5:4b：`python -m eval.run second --out _scratch/again`。
 
-故意改坏 39 处关键代码（每次一处，改坏后代码仍能运行），测试抓到 39 处，清单在 `results/mutation.json`。
+故意改坏 51 处关键代码（每次一处，改坏后代码仍能运行），测试抓到 51 处，清单在 `results/mutation.json`。
 
 ## 文件在哪
 
@@ -185,7 +190,8 @@ python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 ## 局限
 
 - **考题不是真人说的。** 场景卡是作者写的，话是模型写的。第一次每类 10 段，加试每类 5 段，差一两段说明不了问题，所以成绩旁边给了 95% 区间。
-- **核对只有作者一个人做。** 标准答案和改判都没有第二个人复核；两次一共改判 15 段，逐条写了理由，判分程序的原判也留着。
+- **没有第二个人核对。** 标准答案是作者定的，逐段复核是借助 Claude 读的；两次一共改判 15 段，逐条写了理由，判分程序的原判也留着。
+- **算做成的，也有带毛病的。** 本方案两次做成的 71 段里，有 6 段办成了但说得不对，比如客户骂了一句“什么玩意儿”，转人工是对的，交过去的信息里却多了一条货有破损。
 - **客户的话是写死的。** 不管助手怎么回，客户下一句都一样；真客户会顺着问题答，也会中途走掉。
 - **价格是示意值，天数是模拟结果。** 泰国、菲律宾和印尼备货用的关税率是占位值，没有核实。价格按来源里的件量算，件量小的卖家实际单价会高一些。
 - **只覆盖四个城市圈、三种货、深圳出发。** 别的国家、城市、货物和重量，助手只会说没有数据。
@@ -196,7 +202,7 @@ python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 
 A Chinese-language sales and service assistant for a fictional cross-border parcel business, aimed at small sellers in Shenzhen who ship to Malaysia, Indonesia, Thailand and the Philippines. A deterministic program keeps the conversation state, decides what to ask next, picks the shipping option and does all the arithmetic. A small local model (qwen3.5:4b) only turns messages into structured facts and rewords the program's replies; every fact must quote the customer's own words, and every number in a reworded reply must match the program's answer, otherwise the original sentence is sent.
 
-On 70 scripted dialogues written by a different model, first attempt only, it completed 48 (95% interval 57% to 78%). The same program with keyword rules instead of the model completed 41, and the same model working alone from a prompt with the full price list completed 32. Replies containing an invented price: 0, 0 and 1. That missed the 80% bar set in advance, so the errors were fixed and the second version sat a new exam of 35 unseen dialogues, completing 23 (keyword rules 16, model alone 21). It still misses the bar, so the conclusion is to let it draft replies for a human to send, not to talk to customers on its own.
+On 70 scripted dialogues written by a different model, first attempt only, it completed 48 (95% interval 57% to 78%). The same program with keyword rules instead of the model completed 41, and the same model working alone from a prompt with the full price list completed 32. Replies containing an invented price: 0, 0 and 1. That missed the 80% bar set in advance, so the errors were fixed and the second version sat a new exam of 35 unseen dialogues, completing 23 (keyword rules 16; model alone 21, too close to call). It still misses the bar, so the conclusion is to let it draft replies for a human to send, not to talk to customers on its own.
 
 Main limits: the test customers are model-written, not real people; prices are illustrative and delivery times are simulated; orders, customers and discount rules are synthetic. Open `docs/index.html` in any browser to try it offline.
 
