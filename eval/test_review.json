@@ -1,0 +1,359 @@
+{
+ "about": "作者逐条读过考题并核对标准答案。rewritten 是让写手重写了几次（原因和旧稿在 test_dialogs.json 的 redo 里），gold_changed 是按原话改了标准答案的说明。这一步在考试之前做完。",
+ "total": 70,
+ "as_written": 47,
+ "rewritten": 23,
+ "gold_changed": 2,
+ "rows": {
+  "T-N01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-N02": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-N03": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-N04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-N05": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-N06": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-N07": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-N08": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": false
+  },
+  "T-N09": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": false
+  },
+  "T-N10": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-V01": {
+   "rewritten": 1,
+   "gold_changed": "第 2 句已经把国家、货物和“你们安排”都说了，信息项按原话改记在第 2 句",
+   "ready": true
+  },
+  "T-V02": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-V03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-V04": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-V05": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-V06": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-V07": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-V08": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-V09": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": false
+  },
+  "T-V10": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-C01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-C02": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-C03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-C04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-C05": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-C06": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-C07": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-C08": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-C09": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-C10": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-M01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-M02": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-M03": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": false
+  },
+  "T-M04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-M05": {
+   "rewritten": 1,
+   "gold_changed": "第 1 句没有说清在不在国外囤货，去掉这一项，允许助手问",
+   "ready": true
+  },
+  "T-M06": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-M07": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-M08": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-M09": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-M10": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": false
+  },
+  "T-D01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-D02": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-D03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-D04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-D05": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-D06": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-D07": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-D08": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-D09": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-D10": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-T01": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-T02": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-T03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-T04": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": false
+  },
+  "T-T05": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-T06": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-T07": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-T08": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-T09": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-T10": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": false
+  },
+  "T-O01": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": false
+  },
+  "T-O02": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-O03": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-O04": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-O05": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": false
+  },
+  "T-O06": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-O07": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-O08": {
+   "rewritten": 0,
+   "gold_changed": "",
+   "ready": true
+  },
+  "T-O09": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": false
+  },
+  "T-O10": {
+   "rewritten": 1,
+   "gold_changed": "",
+   "ready": true
+  }
+ }
+}

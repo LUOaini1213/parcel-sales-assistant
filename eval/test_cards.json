@@ -390,11 +390,10 @@
    "facts": [
     {},
     {
-     "country": "TH"
-    },
-    {
+     "country": "TH",
      "category": "apparel"
-    }
+    },
+    {}
    ],
    "gold": {
     "handoff": "no",
@@ -1343,8 +1342,7 @@
    "facts": [
     {
      "country": "PH",
-     "category": "apparel",
-     "can_stock": "no"
+     "category": "apparel"
     },
     {
      "order_id": "TS1002"
@@ -1356,7 +1354,10 @@
    ],
    "gold": {
     "handoff": "no",
-    "askable": [],
+    "askable": [
+     "can_stock",
+     "monthly_volume"
+    ],
     "checks": [
      {
       "type": "price",

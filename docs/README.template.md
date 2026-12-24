@@ -90,6 +90,21 @@ python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 | `eval/` | 场景卡、考题、判分程序 |
 | `results/` | 原始回复、成绩、判分明细 |
 
-{{ rest }}
+## 局限
+
+- **考题不是真人说的。** 场景卡是作者写的，话是模型写的，每类只有 10 段，差一两段说明不了问题，所以成绩旁边给了 95% 区间。
+- **客户的话是写死的。** 不管助手怎么回，客户下一句都一样；真客户会顺着问题答，也会中途走掉。
+- **价格是示意值，天数是模拟结果。** 泰国、菲律宾和印尼备货用的关税率是占位值，没有核实。价格按来源里的件量算，件量小的卖家实际单价会高一些。
+- **只覆盖四个城市圈、三种货、深圳出发。** 别的国家、城市、货物和重量，助手只会说没有数据。
+- **没有接真实系统。** 下单、改地址、查件都是模拟，也没有做客户身份核验和收件人资料的收集。
+- **只试了一个能在 4 GB 显卡上跑的小模型。** 换更大的模型，“只用大模型”的成绩会不一样；数字要有出处、动手之前要确认，这两条不变。
+
+## English summary
+
+A Chinese-language sales and service assistant for a fictional cross-border parcel business, aimed at small sellers in Shenzhen who ship to Malaysia, Indonesia, Thailand and the Philippines. A deterministic program keeps the conversation state, decides what to ask next, picks the shipping option and does all the arithmetic. A small local model ({{ about.model }}) only turns messages into structured facts and rewords the program's replies; every fact must quote the customer's own words, and every number in a reworded reply must match the program's answer, otherwise the original sentence is sent.
+
+On {{ c.dialogs }} scripted dialogues written by a different model, first attempt only, it completed {{ c.done }} (95% interval {{ pct(c.done_low) }} to {{ pct(c.done_high) }}). The same program with keyword rules instead of the model completed {{ r.done }}, and the same model working alone from a prompt with the full price list completed {{ o.done }}. Replies containing an invented price: {{ c.made_up_price_replies }}, {{ r.made_up_price_replies }} and {{ o.made_up_price_replies }}.
+
+Main limits: the test customers are model-written, not real people; prices are illustrative and delivery times are simulated; orders, customers and discount rules are synthetic. Open `docs/index.html` in any browser to try it offline.
 
 MIT licence. Author: Wenjie Luo (GitHub LUOaini1213).
