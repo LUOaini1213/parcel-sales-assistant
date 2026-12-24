@@ -81,7 +81,7 @@ class Combo:
 
 class Solo:
     """只用大模型：价目表、手续、订单和规则全写进提示词，它自己决定、自己说。"""
-    name = "solo"
+    name, more = "solo", False
 
     def __init__(self, D: dict, engine: Engine | None, llm):
         self.D, self.llm = D, llm
@@ -90,7 +90,7 @@ class Solo:
         self.history: list[dict] = []
 
     def turn(self, text: str, fail: dict | None) -> dict:
-        msgs = [{"role": "system", "content": prompts.solo_system(self.D, CUSTOMER, fail)}, *self.history, {"role": "user", "content": text}]
+        msgs = [{"role": "system", "content": prompts.solo_system(self.D, CUSTOMER, fail, self.more)}, *self.history, {"role": "user", "content": text}]
         log = {}
         try:
             raw, t = self.llm.chat(msgs, prompts.SOLO_SCHEMA, 420)
@@ -104,5 +104,10 @@ class Solo:
         return {"reply": reply, "plan": None if plan == "none" else plan, "to_human": human, "kind": None, **log}
 
 
+class SoloMore(Solo):
+    """补测用：提示词补上程序知道、原来没写清楚的几条规矩，其他完全一样。"""
+    name, more = "solo_more", True
+
+
 def make(name: str, D: dict, engine: Engine, llm: LLM | None):
-    return {"rules": lambda: Rules(D, engine), "combo": lambda: Combo(D, engine, llm), "solo": lambda: Solo(D, engine, llm)}[name]()
+    return {"rules": lambda: Rules(D, engine), "combo": lambda: Combo(D, engine, llm), "solo": lambda: Solo(D, engine, llm), "solo_more": lambda: SoloMore(D, engine, llm)}[name]()

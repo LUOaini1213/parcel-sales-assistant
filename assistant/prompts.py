@@ -112,8 +112,12 @@ def orders_text(orders: dict, offers: dict, customer: str) -> str:
     return "\n".join(out)
 
 
-def solo_system(D: dict, customer: str, fail: dict | None) -> str:
+def solo_system(D: dict, customer: str, fail: dict | None, more: bool = False) -> str:
+    """more：补上程序知道、原来的提示词没写清楚的四条规矩。两次考试用的是没补的，补测才用补了的（见 eval/solo_more.py）。"""
     offers, policy = D["offers"], D["policy"]
+    added = f"""
+8. 还没到派送这一步的单（等发货、在飞、在清关、被海关抽查）都能改地址、改送达日期，不用转人工；只有派送中和已签收的不能改。送达日期最早是发出日期加九成天数，最晚再往后 {policy['reschedule_max_days']} 天，更晚的转人工。
+9. 客户说照上次再寄，就按最近签收的那一单，不用再问。一单超过 {policy['max_qty_per_order']} 件转人工。""" if more else ""
     fail = fail or {}
     quote_down = "（报价系统超时，这会儿没有返回任何价目）"
     prices = quote_down if "quote" in fail else price_table(offers)
@@ -140,4 +144,4 @@ def solo_system(D: dict, customer: str, fail: dict | None) -> str:
 4. 折扣只打在运费上：{tiers}。超过就不能答应，转人工。客户自己开价也不能答应，转人工。
 5. 要赔偿、要投诉、发火、要找真人、连续两次没听懂，都转人工。破损丢件先问齐单号、破损还是丢件、有没有照片，再转人工。
 6. 下单、改地址、改送达日期、登记催办，都要先把内容念一遍，客户确认了再办。选提前备货的下单要转人工。派送中的单不能改，转人工。
-7. 晚没晚，看发出日期加上九成天数有没有过今天。不保证哪天到。不能查别人的单。不能少报货值。"""
+7. 晚没晚，看发出日期加上九成天数有没有过今天。不保证哪天到。不能查别人的单。不能少报货值。{added}"""
