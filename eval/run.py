@@ -42,6 +42,28 @@ def play(method, item: dict) -> list[dict]:
     return [method.turn(text, item.get("fail", {}).get(str(i))) for i, text in enumerate(item["turns"], 1)]
 
 
+class Recorded:
+    """用当时存下的大模型原始输出代替真的大模型，按顺序一句一句还回去。"""
+
+    def __init__(self, turns: list[dict]):
+        self.left = [t[k] for t in turns for k in ("raw_hear", "raw_say") if k in t]
+
+    def chat(self, *_args, **_kw) -> tuple[str, float]:
+        return self.left.pop(0), 0.0
+
+
+def replay(name: str, folder: pathlib.Path, items: list[dict]) -> list[str]:
+    """不用大模型，把存下的考试再走一遍，返回和当时回复不一样的那些编号。只用大模型的那一版没有程序参与，不用重放。"""
+    old, D, bad = {r["id"]: r["turns"] for r in map(json.loads, (folder / f"{name}.jsonl").read_text(encoding="utf-8").splitlines())}, load_data(), []
+    with Engine() as e:
+        for it in items:
+            was = old[it["id"]]
+            now = play(make(name, D, e, Recorded(was) if name == "combo" else None), it)
+            if [(t["reply"], t["plan"], t["to_human"]) for t in now] != [(t["reply"], t["plan"], t["to_human"]) for t in was]:
+                bad.append(it["id"])
+    return bad
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("name", choices=["dev", "test"])

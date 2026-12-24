@@ -32,7 +32,7 @@ BREAKS = [
     (T, "['waiting', 'flying', 'customs', 'held']", "['waiting', 'flying', 'customs', 'held', 'out_for_delivery']", "已经在派送的单也答应改"),
     (T, "Math.ceil(p90)) : null", "Math.floor(p90)) : null", "预计日期说早一天"),
     (DLG, "if (s.miss >= D.policy.max_miss) return handoff(D, s, 'not_understood');", "", "一直听不懂也不转人工"),
-    (DLG, "if (f.confirm && same) return execute(D, s, before.pending, env);", "return execute(D, s, before.pending, env);", "客户没确认就执行"),
+    (DLG, "if (f.confirm && !f.later && same) return execute(D, s, before.pending, env);", "return execute(D, s, before.pending, env);", "客户没确认就执行"),
     (DLG, "if (f.claim) return handoff(D, s, 'claim');", "", "客户要赔偿却不转人工"),
     (DLG, "if (f.lowball) return", "if (false) return", "答应少报货值"),
     (DLG, "!s.freehand && s.askCount < D.policy.max_questions", "!s.freehand", "追问没完没了"),

@@ -114,6 +114,17 @@ def test_changing_the_order_means_confirming_again(talk):
     assert r[2]["state"]["orders"]["TS9001"]["qty"] == 35
 
 
+@pytest.mark.parametrize("text", ["不确认", "对了，还有个事", "嗯，我再想想", "好的，我考虑一下", "确认一下价格", "先别下单", "等等", "可以吗", "好贵啊", "是不是贵了", "对方还没定", "有没有问题", "怎么操作"])
+def test_vague_words_never_place_an_order(talk, text):
+    r = talk("耳机寄马来西亚，不备货，下单 20 件", text)
+    assert r[1]["state"]["orders"] == {} and last(r)["kind"] != "done", last(r)["text"]
+
+
+@pytest.mark.parametrize("text", ["确认", "对", "对的，下吧", "好的", "嗯嗯", "没问题", "可以，下单吧", "行，就这样", "确认下单", "是的", "OK"])
+def test_clear_agreement_places_the_order(talk, text):
+    assert last(talk("耳机寄马来西亚，不备货，下单 20 件", text))["kind"] == "done"
+
+
 def test_saying_no_cancels(talk):
     r = talk("耳机寄马来西亚，不备货，下单 20 件", "先不下了")
     assert last(r)["kind"] == "cancel" and r[1]["state"]["orders"] == {} and r[1]["state"]["pending"] is None

@@ -89,7 +89,8 @@
     if (before.pending) {
       const same = !ch.changed.length && !ch.added.length && !ch.dropped.length && (!u.need || u.need === s.need);
       if (f.deny && same) { s.pending = null; s.asked = null; return { kind: 'cancel', text: '好，这一步先不办，什么都没有改动。您想调整哪一项，直接告诉我。' }; }
-      if (f.confirm && same) return execute(D, s, before.pending, env);
+      if (f.confirm && !f.later && same) return execute(D, s, before.pending, env);
+      if (f.later && same) return { kind: 'confirm', text: '好，不着急，这一步先放着，还没有办。想好了回复“确认”就行。' };
       if (same && !u.need) return { kind: 'confirm', text: before.pending.text };
       s.pending = null; // 客户改了内容，下面重新念一遍再确认
     }

@@ -16,7 +16,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-FIRST = "results/test_first"
+FIRST, LATEST = "results/test_first", "results/test_after_fixes"
 
 
 def steps():
@@ -27,19 +27,13 @@ def steps():
 
     from eval import report, run
 
-    def rules_again():
-        """关键词规则不用大模型，直接重跑，和当时存下的逐字比对。"""
-        from assistant.bridge import Engine
-        from assistant.methods import load_data, make
-        D = load_data(ROOT)
-        old = {r["id"]: r["turns"] for r in map(json.loads, (ROOT / FIRST / "rules.jsonl").read_text(encoding="utf-8").splitlines())}
-        with Engine() as e:
-            m = make("rules", D, e, None)
-            for it in run.load_items("test"):
-                new = [t["reply"] for t in run.play(m, it)]
-                was = [t["reply"] for t in old[it["id"]]]
-                if new != was:
-                    raise SystemExit(f"关键词规则版这一段和当时的回复不一样：{it['id']}")
+    def again():
+        """把存下的考试重放一遍：关键词规则直接重跑，本方案用当时大模型的原始输出。回复必须和当时一字不差。"""
+        folder = ROOT / (LATEST if (ROOT / LATEST).exists() else FIRST)
+        for name in ("rules", "combo"):
+            bad = run.replay(name, folder, run.load_items("test"))
+            if bad:
+                raise SystemExit(f"{folder.name} 里 {name} 的这几段，现在的代码说的话和当时不一样：{bad}")
 
     def grade():
         scores, verdicts = report.grade("test", ROOT / FIRST)
@@ -48,7 +42,7 @@ def steps():
 
     yield "价目表", build_offers.main, ["data/offers.json"]
     if (ROOT / FIRST / "combo.jsonl").exists():
-        yield "关键词规则重跑一遍", rules_again, []
+        yield "考试重放一遍", again, []
         yield "三种做法重新判分", grade, [f"{FIRST}/scores.json", f"{FIRST}/verdicts.json"]
     yield "网页", build_site.main, ["docs/index.html"]
     yield "说明", lambda: build_docs.main(), list(build_docs.OUT.values())
