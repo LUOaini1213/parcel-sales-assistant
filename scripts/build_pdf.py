@@ -16,7 +16,7 @@ CSS = """@page{size:A4 landscape;margin:11mm 12mm}
 body{font:9.6pt/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;color:#22262b;margin:0}
 h1{font-size:17pt;margin:0 0 4pt}h2{font-size:12.5pt;margin:12pt 0 5pt;color:#0f5f58;break-after:avoid}p{margin:4pt 0}
 table{border-collapse:collapse;width:100%;margin:5pt 0 7pt}th,td{border:.6pt solid #cfccc3;padding:3pt 5pt;vertical-align:top;text-align:left}
-th{background:#e3efec;font-weight:600}tr{break-inside:avoid}td.r,th.r{text-align:right;white-space:nowrap}.n{white-space:nowrap}code{font-family:Consolas,monospace;font-size:9pt}"""
+th{background:#e3efec;font-weight:600}tr,.small{break-inside:avoid}td.r,th.r{text-align:right;white-space:nowrap}.n{white-space:nowrap}code{font-family:Consolas,monospace;font-size:9pt}"""
 
 
 def inline(s: str) -> str:
@@ -41,7 +41,8 @@ def to_html(md: str) -> str:
             right = [a.endswith(":") for a in rows[1]]
             css = lambda c, r: ' class="r"' if r else ' class="n"' if len(c) <= 6 else ""                       # noqa: E731  短的不折行
             cell = lambda tag, r: "".join(f"<{tag}{css(c, k)}>{inline(c)}</{tag}>" for c, k in zip(r, right))   # noqa: E731,B023
-            out.append(f"<table><thead><tr>{cell('th', rows[0])}</tr></thead><tbody>" + "".join(f"<tr>{cell('td', r)}</tr>" for r in rows[2:]) + "</tbody></table>")
+            small = ' class="small"' if len(rows) <= 8 else ""                                                 # 短表格不拆到两页
+            out.append(f"<table{small}><thead><tr>{cell('th', rows[0])}</tr></thead><tbody>" + "".join(f"<tr>{cell('td', r)}</tr>" for r in rows[2:]) + "</tbody></table>")
             continue
         elif ln.strip():
             out.append(f"<p>{inline(ln)}</p>")

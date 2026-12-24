@@ -52,7 +52,7 @@ def context() -> dict:
                   [[t["stage"], t["name"], t["goal"], names(t["required"] + t["useful"]) or "不用问，按最近签收的那单", fill(t["can_answer"]), t["done_when"], "；".join(map(fill, t["handoff_when"])), order[t["first"]]] for t in D["templates"].values()])
     vague = table(["客户这么说", "对到哪个模板", "先问哪一项", "客户说随便就按"],
                   [["“" + "”“".join(t["vague"][:2]) + "”", t["name"], slots[(t["required"] + t["useful"] + ["-"])[0]]["label"] if t["required"] + t["useful"] else "不用问",
-                    "；".join(slots[k]["values"][slots[k]["default"]] for k in t["useful"]) or "这类信息不能替客户定"] for t in D["templates"].values()])
+                    "；".join(slots[k]["values"][slots[k]["default"]] for k in t["useful"]) or ("按最近签收的那单" if t["id"] == "reorder" else "不替客户猜，问两次没问到就转人工")] for t in D["templates"].values()])
     with Engine() as e:
         rows = []
         for cc, c in D["offers"]["countries"].items():
