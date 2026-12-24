@@ -122,12 +122,12 @@ GATES = [
 
 def gate_table(exams: list, everyone: bool = False) -> str:
     """每次考试过没过及格线。everyone：另外两种做法也列出来（给产品说明用）。"""
-    mark = lambda e, say, good: f"{say(e.combo)}，{'过' if good(e.combo, e.rules) else '**没过**'}"            # noqa: E731
-    names = [f"{x}（{e.n} 段）" for x, e in zip(("第一次", "加试"), exams)]
+    mark = lambda e, say, good, sep="，": f"{say(e.combo)}{sep}{'过' if good(e.combo, e.rules) else '**没过**'}"   # noqa: E731
+    names = [f"{x} {e.n} 段" for x, e in zip(("第一次", "加试"), exams)]
     if not everyone:
         return table(["指标", "及格线", *names], [[a, b, *(mark(e, say, good) for e in exams)] for a, b, say, good in GATES])
     head = ["指标", "本方案的及格线", *(f"{x}\n{who}" for x in names for who in ("关键词规则", "只用大模型", "本方案"))]
-    return table(head, [[a, b, *(y for e in exams for y in (say(e.rules), say(e.solo), mark(e, say, good)))] for a, b, say, good in GATES])
+    return table(head, [[a, b, *(y for e in exams for y in (say(e.rules), say(e.solo), mark(e, say, good, "\n")))] for a, b, say, good in GATES])
 
 
 def render() -> dict[str, str]:
