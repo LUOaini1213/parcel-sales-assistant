@@ -135,6 +135,11 @@ def test_saying_no_cancels(talk):
     assert last(r)["kind"] == "cancel" and r[1]["state"]["orders"] == {} and r[1]["state"]["pending"] is None
 
 
+def test_declining_after_a_quote_is_accepted(talk):
+    r = talk("耳机寄泰国，不备货，多少钱", "行行，先不点啦")
+    assert last(r)["kind"] == "chat" and "先不办" in last(r)["text"]
+
+
 def test_stock_plan_cannot_be_ordered_in_chat(talk):
     assert last(talk("T 恤寄马来西亚，能备货", "下单"))["to_human"]
 

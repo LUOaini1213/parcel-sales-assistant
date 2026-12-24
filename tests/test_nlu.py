@@ -175,3 +175,10 @@ def test_two_answers_for_one_item_cancel_out(engine):
     r = verify(engine, text, facts=[("country", "TH", "曼谷"), ("country", "MY", "雅加达")])
     assert "country" not in r["ok"]["facts"]
     assert facts(engine, text)["country"] == "TH"                     # 这种时候听关键词规则的
+
+
+def test_address_is_taken_without_the_verb(engine):
+    r = verify(engine, "那个订单 TS1007 地址改了，改成雅高路 5 号，行不？", facts=[("new_address", "雅高路 5 号", "改成雅高路 5 号")])
+    assert r["ok"]["facts"]["new_address"]["v"] == "雅高路 5 号"
+    r = verify(engine, "地址改成雅高路 5 号", facts=[("new_address", "新地址", "改成雅高路 5 号")])
+    assert r["ok"]["facts"]["new_address"]["v"] == "雅高路 5 号"

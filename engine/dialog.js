@@ -106,6 +106,8 @@
       if (f.deny && !u.need && !ch.changed.length && !ch.added.length) return { kind: 'answer', text: '好，那先不转。能报的是马来西亚、印尼、泰国、菲律宾这四条线，您随时说。' };
     }
 
+    if (f.deny && !before.pending && !before.asked && !before.offer && !u.need && !ch.added.length && !ch.changed.length && !ch.dropped.length && s.need)
+      return { kind: 'chat', text: `好，那先不办。现在的价目 ${dateText(D.offers.source.valid_until)}前有效，您想好了随时说。` };
     chooseNeed(D, s, u, ch);
     const small = smallQuestion(D, s, f);
     if (small && !u.need && !ch.added.length && !ch.changed.length) return small;
