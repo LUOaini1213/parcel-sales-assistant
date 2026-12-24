@@ -150,3 +150,10 @@ def test_unrelated_words_are_not_a_yes_to_stocking(engine):
     assert verify(engine, "这次先寄 30 件吧，方便吗", facts=[("can_stock", "yes", "方便吗")])["ok"]["facts"] == {}
     asked = {"known": {}, "need": "quote", "asked": "can_stock"}
     assert verify(engine, "方便的", facts=[("can_stock", "yes", "方便的")], ctx=asked)["ok"]["facts"]["can_stock"]["v"] == "yes"
+
+
+def test_naming_the_old_value_while_dropping_it(engine):
+    s = engine.call("step", state=engine.call("new"), text="帆布包寄印尼，不备货，7 天内到")["state"]
+    raw = {"facts": [{"k": "deadline_days", "v": "7", "q": "七天"}, {"k": "priority", "v": "speed", "q": "慢点也行"}], "drop": ["deadline_days"], "flags": [], "need": "none"}
+    r = engine.call("step", state=s, text="七天没啥用啊，慢点也行", nlu=raw)
+    assert "deadline_days" not in r["state"]["slots"] and "priority" not in r["state"]["slots"] and r["reply"]["kind"] == "quote"

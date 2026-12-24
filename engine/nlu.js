@@ -331,7 +331,7 @@
   }
   // 会直接转人工的几种信号，大模型爱多报（把“我有点急”当成发火）。依据里还得有这类意思的字眼才算数
   const CUE = {
-    angry: /气|怒|火大|烦|骗|垃圾|太差|差劲|什么玩意|什么态度|忽悠|过分|无语|受不了|受够|不像话|离谱|糊弄|敷衍|耍|滚|废物|坑|破(公司|服务|物流|平台)|有病|搞笑|扯淡|丢人|失望/,
+    angry: /气|怒|火大|烦(死)?(人|你)|骗|垃圾|太差|差劲|什么玩意|什么态度|忽悠|过分|无语|受不了|受够|不像话|离谱|糊弄|敷衍|耍|滚|废物|坑|破(公司|服务|物流|平台)|有病|搞笑|扯淡|丢人|失望/,
     claim: /赔|退款|退钱|退费|补偿|损失|谁负责|负责任/, complaint: /投诉|举报|曝光|差评|消协|12315|起诉|律师|告你|反映/,
     human: /人工|真人|活人|客服|经理|领导|主管|负责人|老板|不想.{0,4}机器/,
   };
@@ -385,6 +385,7 @@
       if (STOCK_YES.test(q)) return { v: 'yes' };
       return v in slot.values ? { v } : bad('只能是能或不能');
     }
+    if (k === 'priority' && v === 'speed' && /慢|不急|不着急|不赶/.test(q)) return bad('意思正好相反');
     if (slot.kind === 'enum') return v in slot.values ? { v } : bad('不在能选的范围里');
     if (k === 'order_id') { const o = pickOrderId(q, { asked: 'order_id' }); return o ? { v: o.v } : bad('不像单号'); }
     if (k === 'new_address') return { v: q.trim() };
@@ -412,7 +413,7 @@
   // 要办哪件事反过来：开发题上小模型常把问价听成问手续或下单，所以关键词认得出的听关键词，认不出再听大模型
   const NUMERIC = new Set(['deadline_days', 'budget_usd', 'monthly_volume', 'weight_kg', 'item_price', 'qty', 'discount_pct', 'target_price']);
   const HARD = new Set(['order_id', 'deadline_days', 'budget_usd', 'monthly_volume', 'weight_kg', 'discount_pct', 'new_date']);
-  function merge(rule, llm) {
+  function merge(rule, llm, ctx) {
     if (!llm) return rule;
     const out = { need: rule.need || llm.need, facts: { ...rule.facts }, drop: [...new Set([...llm.drop, ...rule.drop])], flags: { ...rule.flags, ...llm.flags }, by: 'llm+rules' };
     const taken = Object.entries(rule.facts).filter(([k]) => NUMERIC.has(k));
@@ -421,7 +422,7 @@
       if (NUMERIC.has(k) && taken.some(([r, x]) => r !== k && x.v === f.v)) continue; // 同一个数规则已经认定是预算，就不再当成售价
       out.facts[k] = f;
     }
-    for (const k of out.drop) if (!(k in llm.facts)) delete out.facts[k];
+    for (const k of out.drop) if (!(k in llm.facts) || out.facts[k].v === ctx.known[k]) delete out.facts[k]; // “7 天那个不要了”里的 7 天是在说旧的那条
     return out;
   }
 

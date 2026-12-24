@@ -49,7 +49,7 @@
     if (o.nlu) {
       const c = N.verify(D, o.nlu, text, ctx);
       dropped = c.dropped;
-      u = N.merge(byRules, c.ok);
+      u = N.merge(byRules, c.ok, ctx);
     }
     if (o.drop) u = { ...u, drop: [...new Set([...u.drop, ...o.drop])] };
     const r = respond(D, s, u, text, { fail: o.fail || {} });
