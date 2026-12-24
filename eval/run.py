@@ -1,7 +1,7 @@
 """把考题逐段放给三种做法听，记下每一句回复。每做完一段就落盘，断了接着跑。
 
     python -m eval.run dev  --out _scratch/dev1                    开发时随便跑
-    python -m eval.run test --out results/test_first               正式考试，只跑一次
+    python -m eval.run test --out results/test_first --frozen 18fa1f4     正式考试，只跑一次
     python -m eval.run test --out results/test_first --methods rules   只跑不用大模型的那一种
 
 大模型的原始输出都存下来，之后不用大模型也能重新判分（见 eval/report.py）。
@@ -22,6 +22,7 @@ from assistant.methods import load_data, make
 
 HERE = pathlib.Path(__file__).resolve().parent
 MODEL = "qwen3.5:4b"
+FROZEN = ["engine", "assistant", "templates", "data", "eval/score.py"]      # 出题之前就定下、考试时不许动的部分
 
 
 def load_items(name: str) -> list[dict]:
@@ -73,17 +74,23 @@ def main() -> int:
     ap.add_argument("--methods", default="rules,combo,solo")
     ap.add_argument("--budget", type=float, default=540, help="最多跑多少秒，到点就停")
     ap.add_argument("--only", help="只跑编号里带这几个字的，逗号分开")
+    ap.add_argument("--frozen", help="冻结时的提交号：先核对助手和判分程序从那以后没有改过，改过就不跑")
     a = ap.parse_args()
     items, D, t0 = load_items(a.name), load_data(), time.time()
     if a.only:
         items = [x for x in items if any(k in x["id"] for k in a.only.split(","))]
+    if a.frozen:
+        changed = subprocess.run(["git", "diff", "--name-only", a.frozen, "--", *FROZEN], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        if changed:
+            print("冻结以后改过这些文件，不能算第一次考试：", changed)
+            return 5
     out = ROOT / a.out
     out.mkdir(parents=True, exist_ok=True)
     meta = out / "about.json"
     if not meta.exists():
         head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
         dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", "engine", "assistant", "templates", "data"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
-        meta.write_text(json.dumps({"started": dt.datetime.now().isoformat(timespec="seconds"), "model": MODEL, "options": OPTIONS, "code": head, "code_changed_since": dirty},
+        meta.write_text(json.dumps({"started": dt.datetime.now().isoformat(timespec="seconds"), "model": MODEL, "options": OPTIONS, "code": head, "code_changed_since": dirty, "frozen_at": a.frozen},
                                    ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     with Engine() as engine:
         for name in a.methods.split(","):
