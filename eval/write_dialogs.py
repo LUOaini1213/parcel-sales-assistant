@@ -57,16 +57,17 @@ def ask(llm: LLM, card: dict, notes: list[str]) -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("name", choices=["dev", "test"])
-    ap.add_argument("--redo", nargs=2, metavar=("ID", "毛病"))
+    ap.add_argument("--redo", nargs=2, action="append", default=[], metavar=("ID", "毛病"), help="可以一次写好几段")
     ap.add_argument("--budget", type=float, default=500, help="最多跑多少秒，到点就停，下次接着写")
     a = ap.parse_args()
     cards = json.loads((HERE / f"{a.name}_cards.json").read_text(encoding="utf-8"))["cards"]
     out = HERE / f"{a.name}_dialogs.json"
     book = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {"written_by": MODEL, "note": "客户的话由另一个模型照场景卡写，不是真实客户。", "dialogs": {}}
-    if a.redo:
-        old = book["dialogs"][a.redo[0]]
-        old["redo"] = [*old.get("redo", []), {"was": old["turns"], "why": a.redo[1]}]
-        old["turns"] = None
+    for i, why in a.redo:
+        old = book["dialogs"][i]
+        if old["turns"] and why not in [r["why"] for r in old.get("redo", [])]:
+            old["redo"] = [*old.get("redo", []), {"was": old["turns"], "why": why}]
+            old["turns"] = None
     llm, t0 = LLM(MODEL), time.time()
     llm.make_room()
     for c in cards:

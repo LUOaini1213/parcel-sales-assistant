@@ -138,3 +138,9 @@ def test_liking_the_price_means_go_ahead(engine):
     ctx = {"known": {"country": "TH"}, "need": "quote", "asked": None}
     assert engine.call("rules", text="这个价格还行，30件这次就这么办", ctx=ctx)["need"] == "order"
     assert engine.call("rules", text="价格是多少", ctx=ctx)["need"] == "quote"
+
+
+def test_one_number_has_one_meaning(engine):
+    raw = {"facts": [{"k": "item_price", "v": "8", "q": "8 美元"}], "drop": [], "flags": [], "need": "quote"}
+    r = engine.call("step", state=engine.call("new"), text="寄泰国，不备货，总价不能超过 8 美元", nlu=raw)
+    assert r["state"]["slots"]["budget_usd"]["v"] == 8 and "item_price" not in r["state"]["slots"]

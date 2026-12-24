@@ -392,6 +392,7 @@
     const again = pickNumbers(at >= 0 ? text : q, { asked: k });
     if (again[k]) return { v: again[k].v };
     const n = nums[0];
+    if (k === 'item_price' && !/(卖|售|定价|货值|进价|成本)/.test(q)) return bad('不像在说货物的售价');
     if (k === 'deadline_days') return n.unit in DAYS_PER ? { v: Math.round(n.value * DAYS_PER[n.unit]) } : bad('不像天数');
     if (k === 'weight_kg') { const w = { 公斤: 1, 千克: 1, kg: 1, 斤: 0.5, 克: 0.001, g: 0.001 }[n.unit]; return w ? { v: Math.round(n.value * w * 1000) / 1000 } : bad('不像重量'); }
     if (k === 'budget_usd' || k === 'target_price' || k === 'item_price') return isUsd(n.unit) || /\$/.test(q) ? { v: n.value } : bad('不是美元');
@@ -405,11 +406,17 @@
 
   // 两边合起来。信息项以大模型为主，规则补漏；单号、数字这类写死的格式以规则为准。
   // 要办哪件事反过来：开发题上小模型常把问价听成问手续或下单，所以关键词认得出的听关键词，认不出再听大模型
+  const NUMERIC = new Set(['deadline_days', 'budget_usd', 'monthly_volume', 'weight_kg', 'item_price', 'qty', 'discount_pct', 'target_price']);
   const HARD = new Set(['order_id', 'deadline_days', 'budget_usd', 'monthly_volume', 'weight_kg', 'discount_pct', 'new_date']);
   function merge(rule, llm) {
     if (!llm) return rule;
     const out = { need: rule.need || llm.need, facts: { ...rule.facts }, drop: [...new Set([...llm.drop, ...rule.drop])], flags: { ...rule.flags, ...llm.flags }, by: 'llm+rules' };
-    for (const [k, f] of Object.entries(llm.facts)) if (!(k in rule.facts && HARD.has(k))) out.facts[k] = f;
+    const taken = Object.entries(rule.facts).filter(([k]) => NUMERIC.has(k));
+    for (const [k, f] of Object.entries(llm.facts)) {
+      if (k in rule.facts && HARD.has(k)) continue;
+      if (NUMERIC.has(k) && taken.some(([r, x]) => r !== k && x.v === f.v)) continue; // 同一个数规则已经认定是预算，就不再当成售价
+      out.facts[k] = f;
+    }
     for (const k of out.drop) if (!(k in llm.facts)) delete out.facts[k];
     return out;
   }
