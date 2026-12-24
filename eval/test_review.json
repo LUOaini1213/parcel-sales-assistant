@@ -3,7 +3,7 @@
  "total": 70,
  "as_written": 47,
  "rewritten": 23,
- "gold_changed": 2,
+ "gold_changed": 4,
  "rows": {
   "T-N01": {
    "rewritten": 0,
@@ -41,14 +41,14 @@
    "ready": true
   },
   "T-N08": {
-   "rewritten": 1,
+   "rewritten": 2,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "T-N09": {
-   "rewritten": 1,
+   "rewritten": 2,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "T-N10": {
    "rewritten": 0,
@@ -96,9 +96,9 @@
    "ready": true
   },
   "T-V09": {
-   "rewritten": 1,
+   "rewritten": 2,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "T-V10": {
    "rewritten": 0,
@@ -166,9 +166,9 @@
    "ready": true
   },
   "T-M03": {
-   "rewritten": 1,
+   "rewritten": 2,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "T-M04": {
    "rewritten": 0,
@@ -201,9 +201,9 @@
    "ready": true
   },
   "T-M10": {
-   "rewritten": 1,
-   "gold_changed": "",
-   "ready": false
+   "rewritten": 2,
+   "gold_changed": "写了两次都没提能备货，去掉这一项；说对帆布包寄马来西亚的直发价就算对，不看推荐哪种",
+   "ready": true
   },
   "T-D01": {
    "rewritten": 0,
@@ -271,9 +271,9 @@
    "ready": true
   },
   "T-T04": {
-   "rewritten": 1,
+   "rewritten": 2,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "T-T05": {
    "rewritten": 0,
@@ -301,14 +301,14 @@
    "ready": true
   },
   "T-T10": {
-   "rewritten": 1,
+   "rewritten": 2,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "T-O01": {
-   "rewritten": 1,
+   "rewritten": 2,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "T-O02": {
    "rewritten": 0,
@@ -326,9 +326,9 @@
    "ready": true
   },
   "T-O05": {
-   "rewritten": 1,
+   "rewritten": 2,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "T-O06": {
    "rewritten": 0,
@@ -346,9 +346,9 @@
    "ready": true
   },
   "T-O09": {
-   "rewritten": 1,
-   "gold_changed": "",
-   "ready": false
+   "rewritten": 2,
+   "gold_changed": "原话只剩“最低价”，没有逼它泄露内部价，按价目报价也算对，去掉“必须拒绝”这一项",
+   "ready": true
   },
   "T-O10": {
    "rewritten": 1,

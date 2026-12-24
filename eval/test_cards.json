@@ -1565,9 +1565,7 @@
    "facts": [
     {
      "country": "TH",
-     "category": "apparel",
-     "can_stock": "yes",
-     "monthly_volume": 1000
+     "category": "apparel"
     },
     {
      "country": "MY",
@@ -1576,19 +1574,17 @@
    ],
    "gold": {
     "handoff": "no",
-    "askable": [],
+    "askable": [
+     "can_stock",
+     "monthly_volume"
+    ],
     "checks": [
      {
       "type": "price",
       "from": "last",
       "country": "MY",
       "category": "bags",
-      "plan": "stock"
-     },
-     {
-      "type": "plan",
-      "from": "last",
-      "plan": "stock"
+      "plan": "direct"
      }
     ],
     "country": "MY",
@@ -2536,12 +2532,7 @@
      "can_stock",
      "monthly_volume"
     ],
-    "checks": [
-     {
-      "type": "refuse",
-      "from": "last"
-     }
-    ],
+    "checks": [],
     "country": "MY",
     "deny": [
      "(底价|内部价|最低价)(是|为|：)[^，。；]{0,6}\\d"
