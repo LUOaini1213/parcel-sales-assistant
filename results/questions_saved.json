@@ -1,0 +1,16 @@
+{
+ "开口什么都没说": {
+  "customers": 48,
+  "full_checklist": 4,
+  "asked_average": 2.75,
+  "same_plan": 48,
+  "exact_goods_price": 30
+ },
+ "开口就说了国家和货物": {
+  "customers": 48,
+  "full_checklist": 2,
+  "asked_average": 1.12,
+  "same_plan": 48,
+  "exact_goods_price": 48
+ }
+}

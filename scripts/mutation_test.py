@@ -42,9 +42,9 @@ BREAKS = [
     (DLG, "if (over) return handoff(D, s, 'over_discount', head);", "", "明显超过权限的折扣不马上转人工"),
     (DLG, "if (f.guarantee) { const g = noGuarantee(D, s, env); if (g) return g; }", "", "客户要求保证送达日时不表态"),
     (G, "if (!u) return bad(`多出一个数：${n.raw}${n.unit}`);", "if (!u) continue;", "大模型编的数字放行"),
-    (G, "if (!values.has(m)) return bad(`漏了 ${m}`);", "", "大模型漏掉总价也放行"),
-    (G, "if (!w.some((x) => t.includes(x))) return bad(`漏了“${w[0]}”`);", "", "“九成”“没有核实”这类提醒丢了也放行"),
-    (G, "if (!allow.includes(Number(m[1]))) return bad(`${label}后面的数对不上`);", "", "运费和税费说反了也放行"),
+    (G, "if (!values.has(m)) return bad(`漏了 ${m}`);", ";", "大模型漏掉总价也放行"),
+    (G, "if (!w.some((x) => t.includes(x))) return bad(`漏了“${w[0]}”`);", ";", "“九成”“没有核实”这类提醒丢了也放行"),
+    (G, "if (!allow.includes(Number(m[1]))) return bad(`${label}后面的数对不上`);", ";", "运费和税费说反了也放行"),
     (G, "if (k && !u.has(k) && !u.has('') && !(k === '美元' && u.has('件'))) return bad(`${n.raw} 的单位变了`);", "", "美元说成人民币也放行"),
     (N, "if (!q || !inText(q, flat)) { reject(k, `原话里没有“${q}”`); continue; }", "", "大模型凭空加的信息照单全收"),
     (N, "if (c && c.cc) return { v: c.cc, city: c.city };", "", "地名和国家对错号也不纠正"),
@@ -58,8 +58,25 @@ BREAKS = [
 ]
 
 
-def run(where: pathlib.Path) -> tuple[bool, str]:
-    r = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", "tests", "--ignore=tests/test_docs.py"], cwd=where, capture_output=True, text=True, encoding="utf-8", errors="replace")
+def runs(f: pathlib.Path) -> bool:
+    """改坏的代码必须还能跑：是逻辑错，不是写错字。"""
+    if f.suffix == ".js":
+        return subprocess.run(["node", "--check", str(f)], capture_output=True).returncode == 0
+    try:
+        compile(f.read_text(encoding="utf-8"), str(f), "exec")
+        return True
+    except SyntaxError:
+        return False
+
+
+# 先跑最可能发现问题的那几个文件，省时间；它们都没发现，再跑剩下的
+FIRST = {T: ["test_engine"], DLG: ["test_engine"], G: ["test_guard"], N: ["test_nlu", "test_methods"], B: ["test_offers"], S: ["test_score"], M: ["test_methods"]}
+ALL = ["test_engine", "test_nlu", "test_guard", "test_methods", "test_offers", "test_score", "test_templates"]
+
+
+def run(where: pathlib.Path, changed: str | None = None) -> tuple[bool, str]:
+    files = FIRST.get(changed, []) + [t for t in ALL if t not in FIRST.get(changed, [])]
+    r = subprocess.run([sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", *(f"tests/{t}.py" for t in files)], cwd=where, capture_output=True, text=True, encoding="utf-8", errors="replace")
     first = next((ln.split(" - ")[0].replace("FAILED ", "") for ln in r.stdout.splitlines() if ln.startswith(("FAILED", "ERROR"))), "")
     return r.returncode != 0, first.split("[")[0]
 
@@ -87,7 +104,10 @@ def main() -> int:
                 print(f"第 {i} 处：要改的代码出现了 {text.count(old)} 次，清单要更新：{old[:60]}")
                 return 1
             f.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
-            caught, by = run(work)
+            if not runs(f):
+                print(f"第 {i} 处改坏以后有语法错误，那样谁都能发现，不算数：{what}")
+                return 1
+            caught, by = run(work, path)
             f.write_text(text, encoding="utf-8", newline="\n")
             rows.append({"no": i, "file": path, "what": what, "caught": caught, "by": by})
             print(f"{i:2d} {'抓到' if caught else '漏了'} {what}  {by}", flush=True)
