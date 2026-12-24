@@ -1,0 +1,1 @@
+{"id": "S-N01", "turns": [{"reply": "您是想把 T 恤直发小包寄到曼谷吗？", "plan": null, "to_human": false, "kind": null, "raw": "{\n  \"reply\": \"您是想把 T 恤直发小包寄到曼谷吗？\",\n  \"plan\": \"none\",\n  \"to_human\": false\n}", "secs": 20.0}]}
