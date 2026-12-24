@@ -1,10 +1,12 @@
 """成绩单：原判、复核、没做成的原因，三样要对得上。"""
 import json
+import re
 
 import pytest
 from conftest import ROOT
 
 from eval import report
+from eval.run import load_items
 
 EXAMS = [("test", "test_first"), ("second", "second_exam")]
 
@@ -17,7 +19,7 @@ def load(folder, f):
 def exam(request):
     name, folder = request.param
     audit = load(folder, "audit.json")
-    return {"folder": folder, "audit": audit, "raw": report.grade(name, ROOT / "results" / folder), "checked": report.grade(name, ROOT / "results" / folder, audit)}
+    return {"name": name, "folder": folder, "audit": audit, "raw": report.grade(name, ROOT / "results" / folder), "checked": report.grade(name, ROOT / "results" / folder, audit)}
 
 
 def test_scores_on_disk_are_current(exam):
@@ -36,6 +38,17 @@ def test_every_changed_verdict_is_explained(exam):
 def test_every_failure_has_exactly_one_reason(exam):
     failed = sorted(x["id"] for x in exam["checked"][1]["combo"] if not x["done"])
     assert sorted(i for r in exam["audit"]["why_failed"]["combo"] for i in r["ids"]) == failed
+
+
+def test_quotes_in_the_audit_are_real(exam):
+    """复核记录里打引号的话，必须真的出现在客户的话或者助手的回复里。"""
+    flat = lambda s: re.sub(r"[\s，。！？、；：,.!?*]", "", s)                                                # noqa: E731
+    items = {x["id"]: x["turns"] for x in load_items(exam["name"])}
+    said = flat("".join(t for ts in items.values() for t in ts) + "".join(t["reply"] for r in report.read_runs(ROOT / "results" / exam["folder"]).values() for ts in r.values() for t in ts))
+    a = exam["audit"]
+    lines = [r["example"] for rs in a["why_failed"].values() for r in rs] + [v["why"] for v in a["verdicts"]] + [a["worst"]["what"]] + [x["what"] for x in a["done_but_flawed"]] + [x["what"] for x in a["scorer_errors"]]
+    quotes = [q for ln in lines for q in re.findall(r"“(.+?)”", ln)]
+    assert len(quotes) > 10 and [q for q in quotes if flat(q) not in said] == []
 
 
 def test_everything_was_read_by_hand(exam):
