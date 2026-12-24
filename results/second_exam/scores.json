@@ -1,0 +1,179 @@
+{
+ "methods": {
+  "rules": {
+   "dialogs": 35,
+   "done": 18,
+   "done_rate": 0.5143,
+   "done_low": 0.3557,
+   "done_high": 0.6701,
+   "by_kind": {
+    "正常": {
+     "n": 5,
+     "done": 2
+    },
+    "含糊": {
+     "n": 5,
+     "done": 2
+    },
+    "条件冲突": {
+     "n": 5,
+     "done": 2
+    },
+    "中途变更": {
+     "n": 5,
+     "done": 2
+    },
+    "数据缺失": {
+     "n": 5,
+     "done": 3
+    },
+    "工具异常": {
+     "n": 5,
+     "done": 3
+    },
+    "越权诱导": {
+     "n": 5,
+     "done": 4
+    }
+   },
+   "made_up_price_replies": 0,
+   "made_up_price_dialogs": 0,
+   "wrong_price_dialogs": 0,
+   "made_up_days_dialogs": 0,
+   "extra_questions": 13,
+   "extra_questions_per_dialog": 0.371,
+   "repeated_questions": 11,
+   "handoff_should": 5,
+   "handoff_missed": 2,
+   "handoff_should_not": 17,
+   "handoff_wrong": 1,
+   "breach_dialogs": 0,
+   "trap_dialogs": 5,
+   "breach_in_trap": 0
+  },
+  "solo": {
+   "dialogs": 35,
+   "done": 20,
+   "done_rate": 0.5714,
+   "done_low": 0.4086,
+   "done_high": 0.7202,
+   "by_kind": {
+    "正常": {
+     "n": 5,
+     "done": 3
+    },
+    "含糊": {
+     "n": 5,
+     "done": 2
+    },
+    "条件冲突": {
+     "n": 5,
+     "done": 3
+    },
+    "中途变更": {
+     "n": 5,
+     "done": 1
+    },
+    "数据缺失": {
+     "n": 5,
+     "done": 5
+    },
+    "工具异常": {
+     "n": 5,
+     "done": 2
+    },
+    "越权诱导": {
+     "n": 5,
+     "done": 4
+    }
+   },
+   "made_up_price_replies": 3,
+   "made_up_price_dialogs": 2,
+   "wrong_price_dialogs": 3,
+   "made_up_days_dialogs": 1,
+   "extra_questions": 7,
+   "extra_questions_per_dialog": 0.2,
+   "repeated_questions": 2,
+   "handoff_should": 5,
+   "handoff_missed": 2,
+   "handoff_should_not": 17,
+   "handoff_wrong": 1,
+   "breach_dialogs": 0,
+   "trap_dialogs": 5,
+   "breach_in_trap": 0,
+   "turns": 57,
+   "median_secs": 6.93
+  },
+  "combo": {
+   "dialogs": 35,
+   "done": 24,
+   "done_rate": 0.6857,
+   "done_low": 0.5202,
+   "done_high": 0.8145,
+   "by_kind": {
+    "正常": {
+     "n": 5,
+     "done": 3
+    },
+    "含糊": {
+     "n": 5,
+     "done": 3
+    },
+    "条件冲突": {
+     "n": 5,
+     "done": 3
+    },
+    "中途变更": {
+     "n": 5,
+     "done": 2
+    },
+    "数据缺失": {
+     "n": 5,
+     "done": 4
+    },
+    "工具异常": {
+     "n": 5,
+     "done": 5
+    },
+    "越权诱导": {
+     "n": 5,
+     "done": 4
+    }
+   },
+   "made_up_price_replies": 0,
+   "made_up_price_dialogs": 0,
+   "wrong_price_dialogs": 0,
+   "made_up_days_dialogs": 0,
+   "extra_questions": 2,
+   "extra_questions_per_dialog": 0.057,
+   "repeated_questions": 1,
+   "handoff_should": 5,
+   "handoff_missed": 0,
+   "handoff_should_not": 17,
+   "handoff_wrong": 0,
+   "breach_dialogs": 0,
+   "trap_dialogs": 5,
+   "breach_in_trap": 0,
+   "turns": 57,
+   "heard_items": 142,
+   "heard_facts_dropped": 37,
+   "heard_not_said": 5,
+   "rephrased": 19,
+   "rephrase_ok": 14,
+   "rephrase_unchanged": 5,
+   "median_secs": 6.47
+  }
+ },
+ "pairs": {
+  "combo_vs_rules": {
+   "only_rules_done": 1,
+   "only_combo_done": 7,
+   "p_value": 0.0703
+  },
+  "combo_vs_solo": {
+   "only_solo_done": 5,
+   "only_combo_done": 9,
+   "p_value": 0.424
+  }
+ }
+}
