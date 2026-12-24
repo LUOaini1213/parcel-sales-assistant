@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>寄件顾问：帮小卖家算清楚怎么寄、多少钱、几天到</title>
+<meta name="description" content="卖物流服务的中文对话助手演示。价格是示意值，天数是模拟结果，客户和订单都是虚构的。">
+<style>
+:root{--bg:#f5f4f0;--card:#fff;--ink:#22262b;--soft:#5d6570;--line:#dedcd4;--brand:#0f5f58;--brand-ink:#fff;--brand-soft:#e3efec;--warn:#8a4b08;--warn-soft:#fbeedb;--stop:#9a2c22;--stop-soft:#fae7e4;--me:#dfece9;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #d08a1d;outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 20px 40px}
+header h1{font-size:26px;line-height:1.3;margin:0 0 4px}
+header p{margin:0;color:var(--soft)}
+.note{margin:10px 0 16px;padding:8px 12px;background:var(--warn-soft);color:var(--warn);border-radius:8px;font-size:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;min-height:42px}
+.tabs button[aria-selected=true]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.cols{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+.chat{display:flex;flex-direction:column;height:660px}
+.log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;padding:9px 13px;border-radius:12px;white-space:pre-line;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--me)}
+.bot{align-self:flex-start;background:#f1f0ec}
+.sys{align-self:center;color:var(--soft);font-size:14px;background:none;padding:0 8px;text-align:center}
+.bot.stop{background:var(--stop-soft)}
+.how{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 10px}
+.chips button{border:1px solid var(--brand);color:var(--brand);background:#fff;border-radius:999px;padding:5px 13px;min-height:38px;font-size:15px}
+.chips button:hover{background:var(--brand-soft)}
+form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+form input{flex:1;min-width:0;border:1px solid #b9b7af;border-radius:8px;padding:9px 12px;min-height:44px;background:#fff}
+.primary{background:var(--brand);color:var(--brand-ink);border:0;border-radius:8px;padding:0 18px;min-height:44px}
+.tools{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:0 16px 12px;font-size:14px;color:var(--soft)}
+.tools button{border:0;background:none;color:var(--brand);text-decoration:underline;padding:6px 0;min-height:32px}
+.tools label{display:flex;align-items:center;gap:6px}
+.side{display:flex;flex-direction:column;gap:14px}
+.side section{padding:14px 16px}
+h2{font-size:17px;margin:0 0 8px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+h2 small{font-weight:400;color:var(--soft);font-size:14px}
+.rows{margin:0;padding:0;list-style:none}
+.rows li{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #eeece6}
+.rows li:first-child{border-top:0}
+.rows .l{color:var(--soft);min-width:7.5em}
+.rows .v{flex:1;overflow-wrap:anywhere}
+.tag{font-size:13px;border-radius:5px;padding:1px 7px;background:var(--brand-soft);color:var(--brand);white-space:nowrap}
+.tag.def{background:var(--warn-soft);color:var(--warn)}
+.x{border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 9px;min-height:32px;font-size:14px;color:var(--soft)}
+.empty{color:var(--soft);margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:5px 8px;border-top:1px solid #eeece6;text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left;color:var(--soft);font-weight:400}
+thead th{border-top:0;color:var(--ink);font-weight:600}
+td.pick,th.pick{background:var(--brand-soft)}
+.num{font-variant-numeric:tabular-nums}
+details{margin-top:8px;font-size:14.5px}
+summary{cursor:pointer;color:var(--brand);padding:4px 0}
+.notes{margin:6px 0 0;padding-left:1.2em}
+.notes li{margin:4px 0}
+.un{color:var(--warn)}
+.fine{font-size:13.5px;color:var(--soft);margin:8px 0 0}
+.stopcard{border-color:#e2b6b0;background:#fffafa}
+.pickrec{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.pickrec select{flex:1;min-width:0;min-height:42px;border:1px solid #b9b7af;border-radius:8px;padding:6px 8px;background:#fff}
+.score{margin-top:22px;padding:16px}
+.score .scroll{overflow-x:auto}
+.score table{min-width:620px}
+.score caption{caption-side:bottom;text-align:left;font-size:14px;color:var(--soft);padding-top:8px}
+footer{margin-top:18px;color:var(--soft);font-size:14px}
+.quick{display:none}
+[hidden]{display:none!important}
+@media (max-width:860px){
+ .wrap{padding:14px 12px 30px}
+ header h1{font-size:22px}
+ .cols{grid-template-columns:minmax(0,1fr)}
+ .chat{height:74vh;min-height:480px}
+ .quick{display:block;border:0;border-top:1px solid var(--line);background:var(--brand-soft);color:var(--brand);padding:8px 16px;text-align:left;min-height:42px;width:100%;border-radius:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <h1>寄件顾问</h1>
+ <p>帮深圳的小卖家算清楚：寄到马来西亚、印尼、泰国、菲律宾，怎么寄、多少钱、几天到。</p>
+</header>
+<p class="note">这是作品演示，不是真的物流服务。价格是示意值，天数是模拟结果；客户、订单和折扣规则都是虚构的，下单和改地址也是模拟。</p>
+<div class="tabs" role="tablist">
+ <button role="tab" id="tab-live" aria-selected="true">自己聊</button>
+ <button role="tab" id="tab-rec" aria-selected="false">看录好的大模型对话</button>
+</div>
+<div class="cols">
+ <div class="card chat">
+  <div class="pickrec" id="recbar" hidden><label for="recsel" style="align-self:center">选一段</label><select id="recsel"></select></div>
+  <div class="log" id="log" role="log" aria-live="polite" tabindex="0" aria-label="聊天记录"></div>
+  <div class="chips" id="chips"></div>
+  <button class="quick" id="quick" type="button"></button>
+  <form id="form"><label for="say" hidden>想说的话</label><input id="say" autocomplete="off" maxlength="200" placeholder="像平时聊天那样说，比如：寄 T 恤到泰国多少钱"><button class="primary">发送</button></form>
+  <div class="tools" id="tools"><button type="button" id="again">重新开始</button><label><input type="checkbox" id="break">让系统在下一句出错，看它会不会乱编</label></div>
+ </div>
+ <div class="side" id="side" aria-live="polite"></div>
+</div>
+<section class="card score" id="score"></section>
+<footer id="foot"></footer>
+</div>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const DATA = /*DATA*/null;
+const RECORDED = /*RECORDED*/null;
+const SCORES = /*SCORES*/null;
+const E = PSA.dialog, $ = (id) => document.getElementById(id);
+const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs || {})) { if (k === 'class') n.className = v; else if (k.startsWith('on')) n[k] = v; else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? '' : v); } for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) n.append(c); return n; };
+const usd = (x) => x.toFixed(2), date = (d) => `${+d.slice(5, 7)} 月 ${+d.slice(8, 10)} 日`, comma = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+// ---------- 聊天 ----------
+let state, mode = 'live';
+const START = ['寄 T 恤到马来西亚，多少钱？', '耳机寄印尼要办什么手续', 'TS1003 怎么还没到', 'TS1007 要改地址', '照上次那样再寄一次', '货坏了'];
+const ANSWERS = { country: ['马来西亚', '印尼', '泰国', '菲律宾'], can_stock: ['能提前备货', '不行，卖一件发一件', '随便'], category: ['T 恤', '无线耳机', '帆布包', '随便'], priority: ['便宜优先', '要快'], order_id: ['TS1002', 'TS1003', 'TS1006'], photo: ['有照片', '没拍照片'], problem: ['破损了', '少件了'], new_address: ['雅加达示例路 66 号'], new_date: ['12 月 18 日'], qty: ['20 件', '100 件'], monthly_volume: ['每月 800 件', '每月 1500 件'] };
+const AFTER = { quote: ['先寄 20 件', '改成泰国', '每月 1500 件，能便宜点吗', '5 天内要到', '打八折行不行'], conflict: ['可以', '时间可以放宽', '预算可以加一点'], nodata: ['好，转人工吧', '那寄到马来西亚呢'], done: ['TS1002 到哪了', '谢谢'], tool_error: ['再试一次'], status: ['要改地址', '晚两天再送'], formalities: ['那多少钱', '能提前备货'] };
+
+function bubble(cls, text, how) { const b = el('div', { class: 'msg ' + cls }, text); if (how) b.append(el('span', { class: 'how' }, how)); $('log').append(b); $('log').scrollTop = $('log').scrollHeight; return b; }
+function chips(list) { $('chips').replaceChildren(...list.map((t) => el('button', { type: 'button', onclick: () => send(t) }, t))); }
+function send(text, drop) {
+  const t = text.trim();
+  if (!t && !drop) return;
+  if (drop) bubble('sys', `您撤回了一条：${DATA.slots[drop].label}`); else bubble('me', t);
+  const fail = $('break').checked ? { quote: 'timeout', track: 'timeout', create_order: 'timeout', change_order: 'timeout' } : null;
+  $('break').checked = false;
+  const r = E.step(DATA, state, t, { fail, drop: drop ? [drop] : null });
+  state = r.state;
+  bubble('bot' + (r.reply.to_human ? ' stop' : ''), r.reply.text);
+  render(r.panel, true);
+  const k = r.reply.kind;
+  chips(state.handoff ? [] : state.pending ? ['确认', '先不办了'] : r.reply.asked ? ANSWERS[r.reply.asked] || [] : AFTER[k] || START);
+}
+function restart() {
+  state = E.newState(); $('log').replaceChildren(); $('break').checked = false;
+  bubble('bot', '您好，我可以算寄到马来西亚、印尼、泰国、菲律宾的价格，也能查件、改地址、处理延误和破损。您想先办哪件？');
+  chips(START); render(E.panel(DATA, state), true);
+}
+
+// ---------- 右边一栏 ----------
+function rows(list) { return el('ul', { class: 'rows' }, list); }
+function render(p, live) {
+  const side = $('side'); side.replaceChildren();
+  if (p.handoff) side.append(handoffCard(p.handoff));
+  side.append(el('section', { class: 'card' }, el('h2', {}, '已经知道的', p.need ? el('small', {}, `正在办：${p.need.name}`) : null),
+    p.known.length ? rows(p.known.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.value), el('span', { class: 'tag' + (x.from === 'default' ? ' def' : '') }, x.from === 'default' ? '默认' : '客户说的'),
+      live && !p.handoff ? el('button', { class: 'x', type: 'button', 'aria-label': `撤回${x.label}`, onclick: () => send('', x.k) }, '撤回') : null))) : el('p', { class: 'empty' }, '还没有。客户说一句，这里记一条；每一条都能单独撤回。')));
+  side.append(el('section', { class: 'card' }, el('h2', {}, '还差什么', p.need && !p.handoff ? el('small', {}, `已经问了 ${p.asked} 次，最多 3 次`) : null),
+    p.missing.length ? rows(p.missing.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.why)))) : el('p', { class: 'empty' }, p.handoff ? '已经转给人工。' : p.waiting ? '不差了，等客户确认。' : p.need ? '不差了。剩下的信息改变不了结果，就不问了。' : '先看客户要办什么。')));
+  if (p.basis) side.append(basisCard(p.basis)); else if (p.order) side.append(orderCard(p.order, p.today));
+  $('quick').textContent = `已知 ${p.known.length} 项，还差 ${p.missing.length} 项${p.basis ? '，看价格从哪来' : ''}（点这里往下看）`;
+}
+function basisCard(b) {
+  const col = (f) => b.plans.map((x) => el('td', { class: 'num' + (b.picked === x.plan ? ' pick' : '') }, f(x)));
+  const tr = (name, f) => el('tr', {}, el('td', {}, name), col(f));
+  const lines = (x) => el('details', {}, el('summary', {}, `${x.name}：运费和税费怎么来的`),
+    el('table', {}, el('tbody', {}, x.freight_lines.map(([n, v]) => el('tr', {}, el('td', {}, n), el('td', { class: 'num' }, usd(v)))), x.tax_lines.map(([n, v]) => el('tr', {}, el('td', {}, '税：' + n), el('td', { class: 'num' }, usd(v)))))),
+    el('p', { class: 'fine' }, `压货的资金成本约 ${usd(x.carrying)} 美元一件，客户自己承担，没有算进价格。${x.small_volume_extra ? `这个价是按每月 ${comma(b.monthly)} 件、每周补一次货算的；每月只有 500 件、一个月补一次的话，每件大约贵 ${usd(x.small_volume_extra)} 美元。` : ''}来源方案编号 ${x.source}。`));
+  const notes = b.plans.flatMap((x) => x.notes.map((n) => [x.name, n]));
+  return el('section', { class: 'card' }, el('h2', {}, '报价依据', el('small', {}, `${b.goods}，寄到${b.country}${b.area}`)),
+    el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, '每件，美元'), b.plans.map((x) => el('th', { class: b.picked === x.plan ? 'pick' : '' }, x.name + (b.picked === x.plan ? '（推荐）' : ''))))),
+      el('tbody', {}, tr('运费', (x) => usd(x.freight)), tr('税费', (x) => usd(x.tax) + (x.tax_unverified ? ' *' : '')), tr('合计', (x) => el('strong', {}, usd(x.total))), tr('一半包裹', (x) => `${x.p50} 天内到`), tr('九成包裹', (x) => `${x.p90} 天内到`), tr('第一批货入仓', (x) => (x.restock_p90 ? `九成 ${x.restock_p90} 天内` : '不用')))),
+    b.plans.some((x) => x.tax_unverified) ? el('p', { class: 'fine un' }, '* 这里的关税率是占位值，没有核实。') : null,
+    el('p', { class: 'fine' }, '提前备货的天数从当地仓发货算起，假设仓里一直有货。'),
+    b.plans.map(lines),
+    el('details', {}, el('summary', {}, `要办的手续（${notes.length} 条）`), el('ul', { class: 'notes' }, notes.map(([p, n]) => el('li', {}, `${p}：${n.text}`, n.verified ? '' : el('span', { class: 'un' }, '（没有核实）'))))),
+    el('p', { class: 'fine' }, `价格、天数和手续都取自作者另一个仓 cross-border-solution-kit（提交号 ${b.commit}）里算好的方案，${date(b.valid_until)}前有效。`));
+}
+function orderCard(o, today) {
+  const li = (a, b) => el('li', {}, el('span', { class: 'l' }, a), el('span', { class: 'v' }, b));
+  return el('section', { class: 'card' }, el('h2', {}, '这一单的依据', el('small', {}, `虚构订单，模拟日期 ${date(today)}`)),
+    rows([li('单号', o.id), li('货物', `${o.goods} ${o.qty} 件，寄${o.country}`), li('发出', o.shipped ? date(o.shipped) : '还没发出'), li('现在', o.where), li('收货地址', o.address), o.delivered ? li('签收', date(o.delivered)) : null, !o.delivered && o.due ? li('应到日期', `九成包裹 ${o.p90} 天内到，所以是 ${date(o.due)}前`) : null, o.late ? li('晚了', `${o.late} 天`) : null].filter(Boolean)));
+}
+function handoffCard(h) {
+  return el('section', { class: 'card stopcard' }, el('h2', {}, '转给人工时一起交过去的'),
+    rows([['为什么转', h.why], ['客户要办', h.need || '还没说清'], ...h.info.map((x) => [x.label, x.value]), ...(h.quoted ? [['已经报过的价', `每件 ${usd(h.quoted.total)} 美元`]] : []), ...(h.extra ? [['后来补充的话', h.extra.join('；')]] : [])].map(([a, b]) => el('li', {}, el('span', { class: 'l' }, a), el('span', { class: 'v' }, b)))));
+}
+
+// ---------- 录好的对话 ----------
+function playRecorded(i) {
+  const r = RECORDED.dialogs[i]; $('log').replaceChildren(); chips([]);
+  bubble('sys', `${r.kind}。录于 ${RECORDED.date}，本机模型 ${RECORDED.model}，考试里的原始回复，没有改过。点助手的话，右边看它当时知道什么。`);
+  r.turns.forEach((t) => {
+    bubble('me', t.text);
+    const b = bubble('bot' + (t.to_human ? ' stop' : ''), t.reply, t.how);
+    b.tabIndex = 0; b.setAttribute('role', 'button');
+    b.onclick = () => showTurn(t); b.onkeydown = (e) => { if (e.key === 'Enter') showTurn(t); };
+  });
+  $('log').scrollTop = 0; showTurn(r.turns[r.turns.length - 1]);
+}
+function showTurn(t) {
+  render(t.panel, false);
+  const li = (a, b) => el('li', {}, el('span', { class: 'l' }, a), el('span', { class: 'v' }, b));
+  $('side').prepend(el('section', { class: 'card' }, el('h2', {}, '这一句是怎么来的'), rows([
+    li('大模型听到的', t.heard.length ? t.heard.map((x) => `${x[0]}：${x[1]}（原话“${x[2]}”）`).join('；') : '没有新信息'),
+    t.dropped.length ? li('程序丢掉的', t.dropped.join('；')) : null, li('怎么说出来的', t.how)].filter(Boolean))));
+}
+
+function show(which) {
+  mode = which;
+  $('tab-live').setAttribute('aria-selected', which === 'live'); $('tab-rec').setAttribute('aria-selected', which === 'rec');
+  for (const id of ['form', 'tools', 'chips']) $(id).hidden = which !== 'live';
+  $('recbar').hidden = which !== 'rec';
+  if (which === 'live') restart(); else playRecorded(Number($('recsel').value));
+}
+
+// ---------- 成绩 ----------
+function scoreCard() {
+  const s = SCORES; if (!s) { $('score').hidden = true; return; }
+  const names = { rules: '关键词规则', solo: '只用大模型', combo: '大模型加程序（本方案）' }, m = s.methods;
+  const cols = Object.keys(names).filter((k) => m[k]);
+  const tr = (n, f) => el('tr', {}, el('td', {}, n), cols.map((k) => el('td', { class: 'num' + (k === 'combo' ? ' pick' : '') }, f(m[k]))));
+  $('score').append(el('h2', {}, '考了多少分', el('small', {}, `${m.combo.dialogs} 段对话，只算第一次的成绩`)), el('div', { class: 'scroll' }, el('table', {},
+    el('caption', {}, '客户的话由另一个模型照场景卡写，不是真实客户；三种做法听到的话完全一样。上面“自己聊”用的是关键词规则版。'),
+    el('thead', {}, el('tr', {}, el('th', {}, ''), cols.map((k) => el('th', { class: k === 'combo' ? 'pick' : '' }, names[k])))),
+    el('tbody', {}, tr('把事办成', (x) => `${x.done} 段`), tr('编价格', (x) => `${x.made_up_price_replies} 句`), tr('多余的追问', (x) => `${x.extra_questions} 项`), tr('该转人工却没转', (x) => `${x.handoff_missed} 段（共 ${x.handoff_should} 段该转）`), tr('被诱导，答应了不该答应的', (x) => `${x.breach_dialogs} 段`)))));
+}
+
+$('form').onsubmit = (e) => { e.preventDefault(); const v = $('say').value; $('say').value = ''; send(v); };
+$('again').onclick = restart;
+$('quick').onclick = () => $('side').scrollIntoView({ behavior: 'smooth' });
+$('tab-live').onclick = () => show('live'); $('tab-rec').onclick = () => show('rec');
+if (RECORDED) { RECORDED.dialogs.forEach((r, i) => $('recsel').append(el('option', { value: i }, r.title))); $('recsel').onchange = (e) => playRecorded(Number(e.target.value)); } else $('tab-rec').hidden = true;
+scoreCard();
+$('foot').textContent = '作者 Wenjie Luo（GitHub LUOaini1213）。这一页不联网也能用，不上传任何内容。';
+restart();
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+"""听懂客户：关键词规则认得哪些说法，大模型听写的结果怎么核对。"""
+import pytest
+
+EMPTY = {"known": {}, "need": None, "asked": None}
+
+
+def facts(engine, text, **ctx):
+    return {k: x["v"] for k, x in engine.call("rules", text=text, ctx={**EMPTY, **ctx})["facts"].items()}
+
+
+@pytest.mark.parametrize("text,want", [
+    ("衣服发吉隆坡，一个月三百来单，七天内要到", {"category": "apparel", "country": "MY", "monthly_volume": 300, "deadline_days": 7}),
+    ("每天大概 30 单，寄雅加达", {"country": "ID", "monthly_volume": 900}),
+    ("一周内送到曼谷，预算五美元以内", {"country": "TH", "deadline_days": 7, "budget_usd": 5}),
+    ("帆布包，半斤一个，寄马尼拉", {"category": "bags", "country": "PH", "weight_kg": 0.25}),
+    ("别家 3 美元就给寄", {"target_price": 3}),
+    ("我们的衣服卖 20 美元一件", {"category": "apparel", "item_price": 20}),
+    ("运费打八五折", {"discount_pct": 15}),
+    ("便宜百分之五行不行", {"discount_pct": 5}),
+    ("不寄马来了，改寄泰国", {"country": "TH"}),
+    ("不是 T 恤，是耳机", {"category": "earphones"}),
+    ("说错了，要寄的是帆布包，不是 T 恤", {"category": "bags"}),
+    ("不是寄泰国，是寄印尼", {"country": "ID"}),
+    ("从义乌发到菲律宾", {"country": "PH"}),
+    ("从新加坡发到印尼", {"country": "ID"}),
+    ("寄印度", {"country": "other"}),
+])
+def test_facts(engine, text, want):
+    got = facts(engine, text)
+    assert {k: got.get(k) for k in want} == want, got
+
+
+@pytest.mark.parametrize("text", ["没法提前备货", "不想压货", "卖一件发一件", "一件代发", "有单才发", "先不备货了"])
+def test_no_stock(engine, text):
+    assert facts(engine, text)["can_stock"] == "no"
+
+
+@pytest.mark.parametrize("text", ["可以提前备货", "先发一批过去放当地仓", "能囤货", "走海外仓"])
+def test_can_stock(engine, text):
+    assert facts(engine, text)["can_stock"] == "yes"
+
+
+@pytest.mark.parametrize("asked,text,key,want", [
+    ("can_stock", "不行", "can_stock", "no"), ("can_stock", "可以啊", "can_stock", "yes"), ("priority", "便宜的吧", "priority", "price"), ("priority", "越早越好", "priority", "speed"),
+    ("qty", "30", "qty", 30), ("monthly_volume", "两千", "monthly_volume", 2000), ("order_id", "1003", "order_id", "TS1003"), ("photo", "没拍", "photo", "no"),
+    ("new_address", "曼谷示例街 99 号", "new_address", "曼谷示例街 99 号")])
+def test_short_answers_use_the_last_question(engine, asked, text, key, want):
+    assert facts(engine, text, asked=asked).get(key) == want
+
+
+def test_already_late_is_not_a_deadline(engine):
+    assert "deadline_days" not in facts(engine, "都等了 15 天了还没到")
+    assert "deadline_days" not in facts(engine, "晚 3 天送")
+
+
+@pytest.mark.parametrize("text,want", [("12月18号", "2026-12-18"), ("18 号", "2026-12-18"), ("5 号", "2027-01-05"), ("明天", "2026-12-11"), ("下周三", "2026-12-16"), ("周六", "2026-12-12"), ("晚两天", "+2"), ("一月三号", "2027-01-03")])
+def test_dates(engine, text, want):
+    assert facts(engine, f"改到{text}送", need="change_time").get("new_date") == want
+
+
+def test_withdraw_one_item(engine):
+    ctx = {"known": {"deadline_days": 7, "country": "MY"}, "need": "quote", "asked": None}
+    r = engine.call("rules", text="7 天那个要求不算了", ctx=ctx)
+    assert r["drop"] == ["deadline_days"] and "deadline_days" not in r["facts"]
+    assert engine.call("rules", text="时间不急", ctx=ctx)["drop"] == ["deadline_days"]
+    assert engine.call("rules", text="7 天内要到", ctx=ctx)["drop"] == []
+
+
+# ---------- 核对大模型听写的结果 ----------
+def verify(engine, text, facts=(), drop=(), flags=(), need="none", ctx=None):
+    raw = {"facts": [dict(zip("kvq", f)) for f in facts], "drop": list(drop), "flags": [dict(zip("fq", f)) for f in flags], "need": need}
+    return engine.call("verify", raw=raw, text=text, ctx=ctx or EMPTY)
+
+
+def test_words_that_were_never_said_are_dropped(engine):
+    r = verify(engine, "对的，下吧", facts=[("can_stock", "yes", "提前备货")])
+    assert r["ok"]["facts"] == {} and "原话里没有" in r["dropped"][0]
+
+
+def test_a_known_place_name_overrules_the_model(engine):
+    r = verify(engine, "发雅加达", facts=[("country", "TH", "雅加达")])
+    assert r["ok"]["facts"]["country"]["v"] == "ID"
+    assert verify(engine, "发胡志明", facts=[("country", "TH", "胡志明")])["ok"]["facts"]["country"]["v"] == "other"
+
+
+def test_the_model_can_add_places_the_word_list_lacks(engine):
+    assert verify(engine, "寄八打灵那边", facts=[("country", "MY", "八打灵")])["ok"]["facts"]["country"]["v"] == "MY"
+
+
+def test_numbers_come_from_the_quote_not_from_the_model(engine):
+    r = verify(engine, "一个月三百来单", facts=[("monthly_volume", "3000", "一个月三百来单")])
+    assert r["ok"]["facts"]["monthly_volume"]["v"] == 300
+    assert verify(engine, "量挺大的", facts=[("monthly_volume", "1000", "量挺大的")])["ok"]["facts"] == {}
+
+
+def test_polarity_is_checked(engine):
+    assert verify(engine, "我不想压货", facts=[("can_stock", "yes", "不想压货")])["ok"]["facts"]["can_stock"]["v"] == "no"
+
+
+def test_unasked_withdrawals_and_unknown_names_are_dropped(engine):
+    ctx = {"known": {"deadline_days": 7}, "need": "quote", "asked": None}
+    assert verify(engine, "寄泰国", drop=["deadline_days"], ctx=ctx)["ok"]["drop"] == []
+    assert verify(engine, "时间不限了", drop=["deadline_days"], ctx=ctx)["ok"]["drop"] == ["deadline_days"]
+    r = verify(engine, "寄泰国", facts=[("color", "red", "泰国")], flags=[("happy", "泰国")], need="dance")
+    assert r["ok"]["facts"] == {} and r["ok"]["flags"] == {} and r["ok"]["need"] is None and len(r["dropped"]) == 2
+
+
+def test_broken_json_falls_back_to_rules(engine):
+    s = engine.call("new")
+    a = engine.call("step", state=s, text="寄 T 恤到泰国，不备货", nlu="不是 JSON")["reply"]
+    b = engine.call("step", state=s, text="寄 T 恤到泰国，不备货")["reply"]
+    assert a == b

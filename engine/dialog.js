@@ -1,7 +1,8 @@
 // 对话进度由这里管：记住已经知道什么、决定下一步做什么、写好要说的话。
 // 没有任何随机，也不联网：同样的状态加同样的一句话，结果一定一样。
 //   newState()                开始一段对话
-//   step(D, state, text, opt) 走一步，opt.nlu 是大模型听写的结果（没有就用关键词规则），opt.fail 用来模拟工具出错
+//   step(D, state, text, opt) 走一步。opt.nlu 是大模型听写的结果（没有就用关键词规则）；opt.fail 用来模拟工具出错；
+//                             opt.drop 是客户在网页上点掉的信息项
 //   context(state)            给大模型看的上下文
 (function (root) {
   'use strict';
@@ -50,6 +51,7 @@
       dropped = c.dropped;
       u = N.merge(byRules, c.ok);
     }
+    if (o.drop) u = { ...u, drop: [...new Set([...u.drop, ...o.drop])] };
     const r = respond(D, s, u, text, { fail: o.fail || {} });
     const reply = { kind: r.kind, text: r.text, free: !!r.free, must: r.must || [], words: r.words || [], plan: r.plan || null, to_human: !!s.handoff, asked: r.kind === 'ask' ? s.asked : null };
     s.log.push({ turn: s.turn, kind: r.kind });
@@ -471,7 +473,12 @@
         plans: ['direct', 'stock'].map((p) => { const o = c.plans[p], pr = o.price[cat]; return { plan: p, name: o.name, source: o.source, freight: pr.freight, tax: pr.tax, total: pr.total, freight_lines: pr.freight_lines, tax_lines: pr.tax_lines, p50: o.p50, p90: o.p90, restock_p90: o.restock_p90 || null, carrying: o.carrying, small_volume_extra: o.small_volume_extra || null, tax_unverified: o.tax_unverified, open: p === 'direct' || q.stock.ok, fits: q.rows[p].ok,
           notes: o.notes.map((id) => D.offers.notes[id]).filter((n) => !n.only || n.only.includes(cat)) }; }) };
     }
-    return { need: tpl ? { id: tpl.id, name: tpl.name, stage: tpl.stage } : null, known, missing, basis, waiting: s.pending ? s.pending.text : null, handoff: s.handoff, asked: s.askCount };
+    let order = null;
+    if (tpl && AFTER_NEEDS.includes(tpl.id) && v.order_id) {
+      const t = T.track(D, s, v.order_id);
+      if (t.ok) order = { id: t.order.id, goods: goods(D, t.order.category), qty: t.order.qty, country: D.offers.countries[t.order.country].name, shipped: t.order.shipped, delivered: t.order.delivered, where: t.order.where, address: t.order.address, p90: t.p90, due: t.due, eta: t.eta, late: t.late };
+    }
+    return { need: tpl ? { id: tpl.id, name: tpl.name, stage: tpl.stage } : null, known, missing, basis, order, today: D.policy.today, waiting: s.pending ? s.pending.text : null, handoff: s.handoff, asked: s.askCount };
   }
 
   PSA.dialog = { newState, step, context, panel, vals, show };

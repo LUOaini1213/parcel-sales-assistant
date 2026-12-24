@@ -69,6 +69,13 @@
 
   const near = (text, n, before, after) => ({ pre: text.slice(Math.max(0, n.start - before), n.start), post: text.slice(n.end, n.end + after) });
 
+  // “改成、换成、不是甲是乙”之后的才算数：返回这类说法结束的位置，没有就是 -1
+  function afterChange(text) {
+    let cut = -1;
+    for (const m of text.matchAll(CHANGE)) cut = m.index + m[0].length;
+    return cut;
+  }
+
   function pickCountry(text) {
     const body = text.replace(/从[^，。]{1,6}?(发货|发出|出发|寄出|发|寄|走)/g, (m) => ' '.repeat(m.length)); // “从义乌发”说的是出发地
     const hits = [];
@@ -79,9 +86,8 @@
     if (!hits.length) return null;
     hits.sort((a, b) => a.at - b.at);
     const isNo = (h) => /(不|别|没)(再)?(寄|去|发|要|送|走|是|做)?(到|往|去)?$/.test(body.slice(Math.max(0, h.at - 4), h.at)) || /^[^，。]{0,3}(不(寄|去|要|发|做)|先不|算了|就算了)/.test(body.slice(h.at + h.q.length));
-    let cut = -1;
-    for (const m of body.matchAll(CHANGE)) cut = m.index;
-    const later = hits.filter((h) => h.at > cut && !isNo(h));
+    const cut = afterChange(body);
+    const later = hits.filter((h) => h.at >= cut && !isNo(h));
     const pool = cut >= 0 && later.length ? later : hits.filter((h) => !isNo(h));
     if (!pool.length) return { cc: null, q: hits[0].q, refused: hits[0].cc };
     const first = pool[0];
@@ -91,9 +97,9 @@
   }
 
   function pickCategory(text) {
-    let cut = -1;
-    for (const m of text.matchAll(CHANGE)) cut = m.index;
-    const look = (t) => CATEGORY.map(([k, re]) => [k, re.exec(t)]).filter((x) => x[1]);
+    const cut = afterChange(text);
+    const isNo = (t, at) => /(不是|不寄|不发|不要|不卖|别寄|别发) ?$/.test(t.slice(Math.max(0, at - 4), at));
+    const look = (t) => CATEGORY.map(([k, re]) => [k, re.exec(t)]).filter((x) => x[1] && !isNo(t, x[1].index));
     let found = cut >= 0 ? look(text.slice(cut)) : [];
     if (!found.length) found = look(text);
     if (CATEGORY_MIX.test(text) && found.length !== 1) return { v: 'mix', q: CATEGORY_MIX.exec(text)[0] };
@@ -178,7 +184,7 @@
       if (d) {
         const mo = month ? month.value : base.getUTCMonth() + 1;
         let v = mk(base.getUTCFullYear(), mo, d.value);
-        if (v && v < today) v = month ? mk(base.getUTCFullYear() + 1, mo, d.value) : mk(base.getUTCFullYear(), mo + 1, d.value);
+        if (v && v < today) v = month ? mk(base.getUTCFullYear() + 1, mo, d.value) : mo === 12 ? mk(base.getUTCFullYear() + 1, 1, d.value) : mk(base.getUTCFullYear(), mo + 1, d.value);
         if (v) return { v, q: t.slice((month || d).start, d.end) + (d.unit || '') };
       }
     }

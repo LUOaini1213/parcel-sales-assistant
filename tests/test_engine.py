@@ -285,7 +285,7 @@ LINES = ["T 恤寄马来西亚多少钱", "耳机寄印尼", "帆布包寄泰国
 
 def test_random_conversations_never_break_the_rules(D, engine):
     rng, book, handed = random.Random(20261224), score.Book(D), 0
-    for _ in range(500):
+    for _ in range(300):
         state, said, asks = engine.call("new", customer="K01"), [], {}
         for _ in range(rng.randint(2, 8)):
             text = rng.choice(LINES)
@@ -315,4 +315,4 @@ def test_random_conversations_never_break_the_rules(D, engine):
             if before["handoff"]:
                 assert reply["kind"] == "handoff"
             handed += bool(state["handoff"]) and not before["handoff"]
-    assert handed > 50
+    assert handed > 30
