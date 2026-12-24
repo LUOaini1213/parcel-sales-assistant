@@ -509,7 +509,7 @@
       const t = T.track(D, s, v.order_id);
       if (t.ok) order = { id: t.order.id, goods: goods(D, t.order.category), qty: t.order.qty, country: D.offers.countries[t.order.country].name, shipped: t.order.shipped, delivered: t.order.delivered, where: t.order.where, address: t.order.address, p90: t.p90, due: t.due, eta: t.eta, late: t.late };
     }
-    return { need: tpl ? { id: tpl.id, name: tpl.name, stage: tpl.stage } : null, known, missing, basis, order, today: D.policy.today, waiting: s.pending ? s.pending.text : null, handoff: s.handoff, asked: s.askCount };
+    return { need: tpl ? { id: tpl.id, name: tpl.name, stage: tpl.stage } : null, known, missing, basis, order, today: D.policy.today, waiting: s.pending ? s.pending.text : null, handoff: s.handoff, asked: s.askCount, finished: !s.need && s.done.length > 0 };
   }
 
   PSA.dialog = { newState, step, context, panel, vals, show };

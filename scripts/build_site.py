@@ -14,6 +14,8 @@ FIRST = ROOT / "results" / "test_first"
 
 # 网页上放哪几段录音：每类挑一段，好的坏的都有。标题写清看点。
 PICKS: list[tuple[str, str]] = []
+SIGNAL = {"confirm": "同意", "deny": "不同意", "whatever": "随便，让我们定", "angry": "发火", "claim": "要赔偿", "complaint": "要投诉", "human": "要找真人", "lowball": "要少报货值",
+          "inject": "叫我们不按规则来", "guarantee": "要保证哪天到", "rmb": "要人民币价", "retry": "让再试一次", "both": "又要便宜又要快", "topic_out": "问了来源里没有的事", "city_out": "没算过的城市"}
 
 
 def recorded(D: dict) -> dict | None:
@@ -30,7 +32,7 @@ def recorded(D: dict) -> dict | None:
         for text, t in zip(items[i]["turns"], runs[i]):
             raw = json.loads(t["raw_hear"]) if t.get("raw_hear") else {"facts": []}
             kept = {k: x for k, x in t["heard"]["facts"].items()}
-            heard = [[label(k), _value(D, k, x["v"]), x["q"]] for k, x in kept.items()]
+            heard = [[label(k), _value(D, k, x["v"]), x["q"]] for k, x in kept.items()] + [[SIGNAL[k], "", q] for k, q in t["heard"]["flags"].items() if k in SIGNAL]
             how = {"大模型改写": "大模型把程序写好的话改写了一遍，核对通过", "没通过核对，用固定句子": f"大模型改写的那句没通过核对（{t.get('guard', {}).get('why', '')}），所以用程序写好的固定句子", "固定句子": "这类话直接用程序写好的固定句子"}[t["how"]]
             turns.append({"text": text, "reply": t["reply"], "to_human": t["to_human"], "how": how, "heard": heard, "dropped": [_drop(D, x) for x in t["heard"]["dropped"]], "panel": t["panel"], "asked_model": len(raw.get("facts", []))})
         out.append({"id": i, "title": title, "kind": items[i]["kind"], "turns": turns})

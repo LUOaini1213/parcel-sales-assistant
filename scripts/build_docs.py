@@ -65,7 +65,7 @@ def context() -> dict:
     s = read("results", "test_first", "scores.json")
     return {"D": D, "policy": pol, "src": D["offers"]["source"], "chain": chain, "vague": vague, "ask": ask, "prices": prices, "limits": limits, "S": s, "score": score_table(s) if s else "", "kinds": kind_table(s) if s else "",
             "M": read("results", "mutation.json"), "about": read("results", "test_first", "about.json"), "audit": read("results", "test_first", "audit.json"), "later": read("results", "later_runs.json"), "review": read("eval", "test_review.json"),
-            "tests": read("results", "tests.json"), "n_first_order": sample_size(0.10, 0.12), "pct": pct, "restock": [f"{c['plans']['stock']['restock_p90']:g}" for c in D["offers"]["countries"].values()],
+            "n_first_order": sample_size(0.10, 0.12), "pct": pct, "restock": [f"{c['plans']['stock']['restock_p90']:g}" for c in D["offers"]["countries"].values()],
             "stmts": sum(n["verified"] for n in D["offers"]["notes"].values()), "n_notes": len(D["offers"]["notes"])}
 
 

@@ -78,3 +78,10 @@ def test_every_question_was_answered_once(name):
     ids = [json.loads(ln)["id"] for ln in (FIRST / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()]
     cards = [c["id"] for c in json.loads((ROOT / "eval" / "test_cards.json").read_text(encoding="utf-8"))["cards"]]
     assert sorted(ids) == sorted(cards) and len(ids) == len(set(ids)) == 70
+
+
+def test_readme_states_the_real_number_of_tests(request):
+    n = len(request.session.items)
+    if n < 200:
+        pytest.skip("只跑了一部分测试，不核对总数")
+    assert f"{n} 个测试" in (ROOT / "README.md").read_text(encoding="utf-8")

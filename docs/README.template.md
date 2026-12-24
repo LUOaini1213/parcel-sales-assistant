@@ -64,7 +64,7 @@
 ```bash
 python -m pip install -r requirements.txt
 python scripts/build_all.py      # 重新判分，重新生成网页和说明，约一分钟，不需要大模型
-python -m pytest                 # {{ tests.count }} 个测试
+python -m pytest                 # {{ M.tests }} 个测试
 python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 ```
 

@@ -28,6 +28,8 @@ header p{margin:0;color:var(--soft)}
 .bot{align-self:flex-start;background:#f1f0ec}
 .sys{align-self:center;color:var(--soft);font-size:14px;background:none;padding:0 8px;text-align:center}
 .bot.stop{background:var(--stop-soft)}
+.bot[role=button]{cursor:pointer}
+.bot.on{outline:2px solid var(--brand);outline-offset:1px}
 .how{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 10px}
 .chips button{border:1px solid var(--brand);color:var(--brand);background:#fff;border-radius:999px;padding:5px 13px;min-height:38px;font-size:15px}
@@ -154,9 +156,9 @@ function render(p, live) {
   if (p.handoff) { side.append(handoffCard(p.handoff)); if (p.basis) side.append(basisCard(p.basis)); else if (p.order) side.append(orderCard(p.order, p.today)); return; }
   side.append(el('section', { class: 'card' }, el('h2', {}, '已经知道的', p.need ? el('small', {}, `正在办：${p.need.name}`) : null),
     p.known.length ? rows(p.known.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.value), el('span', { class: 'tag' + (x.from === 'default' ? ' def' : '') }, x.from === 'default' ? '默认' : '客户说的'),
-      live ? el('button', { class: 'x', type: 'button', 'aria-label': `撤回${x.label}`, onclick: () => send('', x.k) }, '撤回') : null))) : el('p', { class: 'empty' }, '还没有。客户说一句，这里记一条；每一条都能单独撤回。')));
+      live ? el('button', { class: 'x', type: 'button', 'aria-label': `撤回${x.label}`, onclick: () => send('', x.k) }, '撤回') : null))) : el('p', { class: 'empty' }, p.finished ? '这件事办完了。' : '还没有。客户说一句，这里记一条；每一条都能单独撤回。')));
   side.append(el('section', { class: 'card' }, el('h2', {}, '还差什么', p.need ? el('small', {}, `已经问了 ${p.asked} 次，最多 3 次`) : null),
-    p.missing.length ? rows(p.missing.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.why)))) : el('p', { class: 'empty' }, p.waiting ? '不差了，等客户确认。' : p.need ? '不差了。剩下的信息改变不了结果，就不问了。' : '先看客户要办什么。')));
+    p.missing.length ? rows(p.missing.map((x) => el('li', {}, el('span', { class: 'l' }, x.label), el('span', { class: 'v' }, x.why)))) : el('p', { class: 'empty' }, p.waiting ? '不差了，等客户确认。' : p.need ? '不差了。剩下的信息改变不了结果，就不问了。' : p.finished ? '等客户说下一件事。' : '先看客户要办什么。')));
   if (p.basis) side.append(basisCard(p.basis)); else if (p.order) side.append(orderCard(p.order, p.today));
 }
 function basisCard(b) {
@@ -190,19 +192,23 @@ function handoffCard(h) {
 function playRecorded(i) {
   const r = RECORDED.dialogs[i]; $('log').replaceChildren(); chips([]);
   bubble('sys', `${r.kind}。录于 ${RECORDED.date}，本机模型 ${RECORDED.model}，考试里的原始回复，没有改过。点助手的话，右边看它当时知道什么。`);
-  r.turns.forEach((t) => {
+  const bubbles = r.turns.map((t) => {
     bubble('me', t.text);
     const b = bubble('bot' + (t.to_human ? ' stop' : ''), t.reply, t.how);
     b.tabIndex = 0; b.setAttribute('role', 'button');
-    b.onclick = () => showTurn(t); b.onkeydown = (e) => { if (e.key === 'Enter') showTurn(t); };
+    b.onclick = () => showTurn(t, b); b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showTurn(t, b); } };
+    return b;
   });
-  $('log').scrollTop = 0; showTurn(r.turns[r.turns.length - 1]);
+  const first = Math.max(0, r.turns.findIndex((t) => t.dropped.length)); // 先看程序丢掉过东西的那一句
+  $('log').scrollTop = 0; showTurn(r.turns[first], bubbles[first]);
 }
-function showTurn(t) {
+function showTurn(t, b) {
+  for (const x of document.querySelectorAll('.bot.on')) x.classList.remove('on');
+  b.classList.add('on');
   render(t.panel, false);
   const li = (a, b) => el('li', {}, el('span', { class: 'l' }, a), el('span', { class: 'v' }, b));
   $('side').prepend(el('section', { class: 'card' }, el('h2', {}, '这一句是怎么来的'), rows([
-    li('大模型听到的', t.heard.length ? t.heard.map((x) => `${x[0]}：${x[1]}（原话“${x[2]}”）`).join('；') : '没有新信息'),
+    li('大模型听到的', t.heard.length ? t.heard.map((x) => `${x[0]}${x[1] ? '：' + x[1] : ''}（原话“${x[2]}”）`).join('；') : '没有新信息'),
     t.dropped.length ? li('程序丢掉的', t.dropped.join('；')) : null, li('怎么说出来的', t.how)].filter(Boolean))));
 }
 

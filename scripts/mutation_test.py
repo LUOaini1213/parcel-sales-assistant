@@ -64,6 +64,11 @@ def run(where: pathlib.Path) -> tuple[bool, str]:
     return r.returncode != 0, first.split("[")[0]
 
 
+def count_tests() -> int:
+    r = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "tests"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return sum("::" in ln for ln in r.stdout.splitlines())
+
+
 def main() -> int:
     pick = [int(x) for x in sys.argv[1:]] or list(range(1, len(BREAKS) + 1))
     with tempfile.TemporaryDirectory(prefix="mutation_") as tmp:
@@ -87,7 +92,7 @@ def main() -> int:
             rows.append({"no": i, "file": path, "what": what, "caught": caught, "by": by})
             print(f"{i:2d} {'抓到' if caught else '漏了'} {what}  {by}", flush=True)
     if len(rows) == len(BREAKS):
-        out = {"broken_on_purpose": len(rows), "caught": sum(r["caught"] for r in rows), "rows": rows}
+        out = {"tests": count_tests(), "broken_on_purpose": len(rows), "caught": sum(r["caught"] for r in rows), "rows": rows}
         (ROOT / "results" / "mutation.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         print(f"改坏 {out['broken_on_purpose']} 处，抓到 {out['caught']} 处")
     return 0 if all(r["caught"] for r in rows) else 2
