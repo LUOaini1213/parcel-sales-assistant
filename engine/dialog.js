@@ -164,10 +164,10 @@
 
   function chooseNeed(D, s, u, ch) {
     let need = u.need;
+    if (u.facts.discount_pct && (!need || ['quote', 'order'].includes(need))) need = 'volume'; // 开口要折扣，先把折扣说清楚
     if (!need && u.flags.confirm && !u.flags.thanks && s.quoted && s.need === 'quote' && !ch.added.length && !ch.changed.length) need = 'order'; // 报完价说“好”
     if (!need && s.quoted && s.need === 'quote' && u.facts.qty) need = 'order';                                               // 报完价说“20 件”
     if (!need && !s.need && ch.added.some((k) => !AFTER.includes(k))) need = 'quote'; // 先说了货、天数、预算这些，就是在问价
-    if (!need && s.need && u.facts.discount_pct) need = 'volume';
     if (need === 'quote' && s.need === 'volume' && !ch.changed.includes('country')) need = null;                               // 谈折扣时提到价格，还是在谈折扣
     if (need === 'track' && ['quote', 'volume'].includes(s.need) && !s.slots.order_id) need = null;                            // 问价时说“什么时候能到”，问的是天数
     if (need && need !== s.need) { s.need = need; s.askCount = 0; s.askLog = {}; s.toolFail = 0; s.freehand = false; }
@@ -275,7 +275,7 @@
       if (!s.altTold) t += `不备货直发是每件 ${usd(alt.total)} 美元，九成 ${num(alt.p90)} 天内到。`;
     }
     if (q.tax_unverified[q.plan]) t += '其中关税率还没核实，下单前人工会再核一遍。';
-    t += q.plan === 'direct' ? '要下单就告诉我寄多少件。' : '想走备货，说一声“下单”，我转人工确认当地进口商。';
+    t += q.plan === 'direct' ? (s.slots.qty ? `要按 ${comma(s.slots.qty.v)} 件下单，说一声“下单”就行。` : '要下单就告诉我寄多少件。') : '想走备货，说一声“下单”，我转人工确认当地进口商。';
     s.altTold = true;
     s.quoted = { plan: q.plan, total: r.total, country: q.country, category: q.category };
     const words = [q.plan === 'direct' ? ['直发'] : ['备货'], NINETY];

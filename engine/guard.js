@@ -8,7 +8,7 @@
   const BANNED = ['保证', '一定', '肯定', '绝对', '免费', '赔', '打折', '优惠', '最低价', '准时', '包到', '放心', '承诺', '人工', '随时可以取消', '限时'];
   const PLACES = ['马来西亚', '印尼', '泰国', '菲律宾', '巴生谷', '雅加达', '曼谷', '马尼拉', '越南', '新加坡'];
   const COUNT_OF_ONE = /^(件|个|种|份|批|单|次|票|位|条|项|遍|)$/;
-  const unitKind = (u) => (/^(美元|美金|usd|刀)$/.test(u) ? '美元' : /^(元|块|块钱|人民币|rmb)$/.test(u) ? '人民币' : u);
+  const unitKind = (u) => (/^(美元|美金|美刀|usd|刀)$/.test(u) ? '美元' : /^(元|块|块钱|人民币|rmb)$/.test(u) ? '人民币' : u);
 
   function check(reply, said) {
     const base = normalize(reply.text), t = normalize(said).trim(), bad = (why) => ({ ok: false, why });
