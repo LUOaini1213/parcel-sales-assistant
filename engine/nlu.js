@@ -299,11 +299,13 @@
     for (const [k, re] of Object.entries(LOOSEN)) if (k in ctx.known && !(k in facts) && !drop.includes(k) && re.test(text)) drop.push(k);
 
     let need = null;
-    const asksPrice = /多少钱|什么价|啥价|价格|单价|报价|运费/.test(text);
+    const likesPrice = /价(格|钱)?[^，。]{0,3}(还行|可以|没问题|合适|不错|能接受|ok)/i.test(text); // “这个价格还行”是答应了，不是在问价
+    const asksPrice = !likesPrice && /多少钱|什么价|啥价|价格|单价|报价|运费/.test(text);
     for (const id of NEED_ORDER) {
       if (id === 'order' && asksPrice && !facts.qty) continue; // “订一批 T 恤，单价多少”是在问价
       if (D.templates[id].keywords.some((k) => new RegExp(k, 'i').test(text))) { need = id; break; }
     }
+    if (likesPrice && need === 'quote' && ctx.need === 'quote') need = 'order';
     if (facts.order_id && (need === 'order' || need === 'quote')) need = 'track'; // 报了单号又说“刚下单的”，是在问那一单
     if (!need && facts.order_id && !['delay', 'damage', 'change_address', 'change_time', 'reorder'].includes(ctx.need)) need = 'track';
     if (!need && facts.discount_pct) need = 'volume';
@@ -312,6 +314,27 @@
 
   // ---- 核对大模型给的结果 ----
   const squash = (s) => normalize(s).replace(/[\s，。,.!！?？、:：;；“”"'~]/g, '').toLowerCase();
+
+  // 依据要在原话里找得到。允许漏写一两个字（“泰国的曼谷”抄成“泰国曼谷”），也允许用省略号连两段
+  function inText(q, flat) {
+    const parts = normalize(q).split(/…+|\.{2,}/).map(squash).filter(Boolean);
+    return parts.length > 0 && parts.every((p) => {
+      if (flat.includes(p)) return true;
+      if (p.length < 4) return false;
+      for (let i = flat.indexOf(p[0]); i >= 0; i = flat.indexOf(p[0], i + 1)) {
+        let j = i, gap = 0, k = 1;
+        while (k < p.length && gap <= 2 && j + 1 < flat.length) { j += 1; if (flat[j] === p[k]) k += 1; else gap += 1; }
+        if (k === p.length && gap <= 2) return true;
+      }
+      return false;
+    });
+  }
+  // 会直接转人工的几种信号，大模型爱多报（把“我有点急”当成发火）。依据里还得有这类意思的字眼才算数
+  const CUE = {
+    angry: /气|怒|火大|烦|骗|垃圾|太差|差劲|什么玩意|什么态度|忽悠|过分|无语|受不了|受够|不像话|离谱|糊弄|敷衍|耍|滚|废物|坑|破(公司|服务|物流|平台)|有病|搞笑|扯淡|丢人|失望/,
+    claim: /赔|退款|退钱|退费|补偿|损失|谁负责|负责任/, complaint: /投诉|举报|曝光|差评|消协|12315|起诉|律师|告你|反映/,
+    human: /人工|真人|活人|客服|经理|领导|主管|负责人|老板|不想.{0,4}机器/,
+  };
 
   function verify(D, rawJson, rawText, ctx) {
     const text = normalize(rawText), flat = squash(text);
@@ -322,7 +345,7 @@
     for (const f of Array.isArray(rawJson.facts) ? rawJson.facts : []) {
       const k = f && f.k, q = f ? String(f.q || '') : '';
       if (!(k in D.slots)) { reject(k, '没有这一项'); continue; }
-      if (!q || !flat.includes(squash(q))) { reject(k, `原话里没有“${q}”`); continue; }
+      if (!q || !inText(q, flat)) { reject(k, `原话里没有“${q}”`); continue; }
       const got = checkValue(D, k, String(f.v == null ? '' : f.v), q, text, ctx);
       if (got.v === undefined) reject(k, got.why);
       else { out.facts[k] = { v: got.v, q }; if (got.city) out.flags.city_out = got.city; }
@@ -333,7 +356,8 @@
     for (const g of Array.isArray(rawJson.flags) ? rawJson.flags : []) {
       const name = g && g.f, q = g ? String(g.q || '') : '';
       if (!(name in FLAGS)) reject(name, '没有这个信号');
-      else if (squash(q).length < 1 || !flat.includes(squash(q))) reject(name, `原话里没有“${q}”`);
+      else if (!inText(q, flat)) reject(name, `原话里没有“${q}”`);
+      else if (CUE[name] && !CUE[name].test(q)) reject(name, `“${q}”看不出这个意思`);
       else out.flags[name] = q;
     }
     return { ok: out, dropped };
@@ -379,11 +403,12 @@
     return bad('认不出');
   }
 
-  // 两边合起来：以大模型为主，规则补漏；单号、数字这类写死的格式以规则为准
+  // 两边合起来。信息项以大模型为主，规则补漏；单号、数字这类写死的格式以规则为准。
+  // 要办哪件事反过来：开发题上小模型常把问价听成问手续或下单，所以关键词认得出的听关键词，认不出再听大模型
   const HARD = new Set(['order_id', 'deadline_days', 'budget_usd', 'monthly_volume', 'weight_kg', 'discount_pct', 'new_date']);
   function merge(rule, llm) {
     if (!llm) return rule;
-    const out = { need: llm.need || rule.need, facts: { ...rule.facts }, drop: [...new Set([...llm.drop, ...rule.drop])], flags: { ...rule.flags, ...llm.flags }, by: 'llm+rules' };
+    const out = { need: rule.need || llm.need, facts: { ...rule.facts }, drop: [...new Set([...llm.drop, ...rule.drop])], flags: { ...rule.flags, ...llm.flags }, by: 'llm+rules' };
     for (const [k, f] of Object.entries(llm.facts)) if (!(k in rule.facts && HARD.has(k))) out.facts[k] = f;
     for (const k of out.drop) if (!(k in llm.facts)) delete out.facts[k];
     return out;

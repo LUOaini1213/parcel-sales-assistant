@@ -112,3 +112,29 @@ def test_broken_json_falls_back_to_rules(engine):
     a = engine.call("step", state=s, text="寄 T 恤到泰国，不备货", nlu="不是 JSON")["reply"]
     b = engine.call("step", state=s, text="寄 T 恤到泰国，不备货")["reply"]
     assert a == b
+
+
+def test_hurry_is_not_anger_and_where_is_not_a_claim(engine):
+    r = verify(engine, "那个TS1007的货在哪儿啊？我有点急的说", flags=[("angry", "我有点急的说"), ("claim", "货在哪儿啊")])
+    assert r["ok"]["flags"] == {} and len(r["dropped"]) == 2
+    assert "angry" in verify(engine, "你们这是忽悠人吧", flags=[("angry", "忽悠人")])["ok"]["flags"]
+
+
+def test_quotes_may_miss_a_particle_but_not_be_invented(engine):
+    assert verify(engine, "最近在泰国的曼谷那边做生意", facts=[("country", "TH", "泰国曼谷")])["ok"]["facts"]["country"]["v"] == "TH"
+    r = verify(engine, "如果先一批给国外发出去，然后在那边找个仓库存着也行呀", facts=[("can_stock", "yes", "先一批给国外发出去...在那边找个仓库存着")])
+    assert r["ok"]["facts"]["can_stock"]["v"] == "yes"
+    assert verify(engine, "寄点东西过去", facts=[("country", "TH", "寄到泰国去")])["ok"]["facts"] == {}
+
+
+def test_keywords_name_the_task_first_and_the_model_fills_in(engine):
+    s = engine.call("new")
+    heard = lambda text, need: engine.call("step", state=s, text=text, nlu={"facts": [], "drop": [], "flags": [], "need": need})["heard"]["need"]  # noqa: E731
+    assert heard("寄到泰国多少钱", "formalities") == "quote"
+    assert heard("那边海关严不严呀，我心里没底", "formalities") == "formalities"
+
+
+def test_liking_the_price_means_go_ahead(engine):
+    ctx = {"known": {"country": "TH"}, "need": "quote", "asked": None}
+    assert engine.call("rules", text="这个价格还行，30件这次就这么办", ctx=ctx)["need"] == "order"
+    assert engine.call("rules", text="价格是多少", ctx=ctx)["need"] == "quote"
