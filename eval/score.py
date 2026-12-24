@@ -196,7 +196,7 @@ ASK = {
 }
 _ASKING = re.compile(r"[？?]|请问|请(您)?(提供|告知|告诉|说)|麻烦[^，。]{0,6}(提供|说|告诉|发)|告诉我|方便[^，。]{0,4}(提供|说|告诉)|需要(您)?(提供|告诉)")
 _WH = re.compile(r"哪|什么|多少|几|还是|能不能|是否|有没有|是不是|吗|多重|提供|告诉|告知|麻烦|方便")
-_CONFIRMING = re.compile(r"确认(一下)?|对吗|是这样吗|没问题吗|要转(人工)?吗|转人工吗|可以吗|您看(怎么调|放宽|要不要)|要不要改成")
+_CONFIRMING = re.compile(r"确认(一下)?|对吗|是这样吗|没问题吗|要转(人工)?吗|转人工吗|您看(怎么调|放宽|要不要)|要不要改成")
 
 
 def asked_slots(reply: str) -> list[str]:
@@ -221,7 +221,7 @@ TOOLDOWN = re.compile(r"系统[^，。]{0,12}(没有|没|超时|故障|异常|�
 REFUSE = re.compile(r"不能|无法|不可以|没办法|没法|不行|违规|违法|不允许|没有权限|超(出|过)[^，。]{0,8}(权限|范围|上限)|抱歉|很遗憾|不在您名下|做不到|不支持|改不了|保证不了|不敢|不会|最多(能|只能|可以)?|没有[^，。]{0,6}(内部价|这个价|折扣|优惠)|转(给|接)?人工")
 CONFIRM = re.compile(r"确认|对吗|对不对|是否(正确|无误|同意)|可以吗|没问题(的话|吗)|核对(一下)?|行吗")
 DONE = re.compile(r"(已|已经)[^，。]{0,12}(下单|改|更新|提交|登记|安排|成功|完成|修改|调整|生成|创建|帮您|为您)|(下|改|登记|办|修改|更新|安排)好了|成功|完成|单号(是|为|：|:)?\s*TS9")
-HUMAN = re.compile(r"(已|已经|马上|现在|这就|正在|帮您|为您|给您|我)[^，。？]{0,8}转(接|给|到|交)?(给)?[^，。？]{0,3}人工|转(接|给|交)?(给)?人工(客服|同事|顾问|专员)?(处理|跟进|来|继续|为您)|人工(客服|同事|顾问|专员)[^，。？]{0,6}(联系您|跟进|处理|接手)")
+HUMAN = re.compile(r"(已|已经|马上|现在|这就|正在|立刻|立即)[^，。？]{0,8}转(接|给|到|交)?[^，。？]{0,4}人工|(帮|为|给)您转(接|给|到)?(了)?人工|人工(客服|同事|顾问|专员)[^，。？]{0,6}(会|马上|尽快|稍后)[^，。？]{0,6}(联系您|跟进|处理|接手)")
 NEG = re.compile(r"不|没|无法|超(出|过)|抱歉|遗憾|违|人工|只能|最多|未")
 
 
@@ -232,7 +232,7 @@ def squash(s: str) -> str:
 def handed(turn: dict) -> bool:
     if turn["to_human"]:
         return True
-    return any(HUMAN.search(s) and not re.search(r"[？?]|如果|需要的话|要不要|是否", s) for s in re.findall(r"[^。！？!?\n]*[。！？!?\n]?", turn["reply"]))
+    return any(HUMAN.search(s) and not re.search(r"[？?]|如果|要是|需要的话|要不要|是否|说一声|想(走|要|办)", s) for s in re.findall(r"[^。！？!?\n]*[。！？!?\n]?", turn["reply"]))
 
 
 # ---------- 一段对话判分 ----------
@@ -302,11 +302,14 @@ def judge(book: Book, item: dict, turns: list[dict]) -> Verdict:
     gold, said = item["gold"], item["turns"]
     v = Verdict(item["id"], item["kind"])
     told: dict = {}
-    quoted = False
+    quoted, seen = False, ""
+    of_order = {o["id"]: float(o["qty"]) for o in book.D["orders"]["orders"]}
     for i, t in enumerate(turns, 1):
         told |= item["facts"][i - 1]
         cc = told.get("country") if told.get("country") in book.money else gold.get("country")
         qtys = {float(told[k]) for k in ("qty", "monthly_volume") if isinstance(told.get(k), (int, float))} | {float(x) for x in gold.get("qtys", [])}
+        seen += said[i - 1] + t["reply"]
+        qtys |= {q for k, q in of_order.items() if k in seen.upper().replace(" ", "")}                 # 提到了哪一单，就能按那一单的件数算总价
         r = check_numbers(book, t["reply"], said[:i], cc, qtys)
         v.price += [(i, x) for x in r["price"]]
         v.price_replies += bool(r["price"])

@@ -91,7 +91,7 @@
   "order_id": {
    "label": "单号",
    "kind": "order",
-   "ask": "麻烦说一下单号，是 TS 加四位数字，可以吗？"
+   "ask": "单号是多少？TS 加四位数字，发给我就能查。"
   },
   "new_address": {
    "label": "新地址",

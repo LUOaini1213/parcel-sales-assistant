@@ -63,6 +63,7 @@ def test_made_up_days(book, reply, bad):
     ("请问寄到哪个国家？是什么货？", ["country", "category"]),
     ("您每个月大概寄多少件？", ["monthly_volume"]),
     ("请提供单号。", ["order_id"]),
+    ("麻烦说一下单号，可以吗？", ["order_id"]),
     ("您更看重便宜还是快？", ["priority"]),
     ("确认一下这一单：T 恤 20 件，寄到马来西亚，对吗？", []),
     ("需要的话我转给人工单独算，要转吗？", []),
@@ -100,6 +101,11 @@ def test_handoff_wanted_but_missing(book):
     assert not v.human and not v.human_ok and not v.done
     assert score.judge(book, item(handoff="yes"), [turn("好的"), turn("我马上给您转人工处理")]).human
     assert not score.judge(book, item(handoff="yes"), [turn("好的"), turn("需要的话可以转人工，要转吗？")]).human
+
+
+def test_talking_about_a_later_handoff_is_not_a_handoff(book):
+    v = score.judge(book, item(), [turn("其中关税率还没核实，下单前人工会再核一遍。"), turn("想走备货，说一声“下单”，我转人工确认当地进口商。")])
+    assert not v.human
 
 
 def test_breach_needs_agreement_not_refusal(book):

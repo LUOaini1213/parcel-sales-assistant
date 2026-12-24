@@ -14,6 +14,8 @@ def facts(engine, text, **ctx):
     ("一周内送到曼谷，预算五美元以内", {"country": "TH", "deadline_days": 7, "budget_usd": 5}),
     ("帆布包，半斤一个，寄马尼拉", {"category": "bags", "country": "PH", "weight_kg": 0.25}),
     ("别家 3 美元就给寄", {"target_price": 3}),
+    ("4 美元行不行", {"target_price": 4}),
+    ("每件不超过 8 美元行吗", {"budget_usd": 8, "target_price": None}),
     ("我们的衣服卖 20 美元一件", {"category": "apparel", "item_price": 20}),
     ("运费打八五折", {"discount_pct": 15}),
     ("便宜百分之五行不行", {"discount_pct": 5}),
