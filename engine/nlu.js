@@ -160,6 +160,7 @@
       if (asked === 'qty' && lone === n && !n.unit) set('qty', n.value, n.raw);
       if (asked === 'monthly_volume' && lone === n && !n.unit) set('monthly_volume', n.value, n.raw);
     }
+    if (f.qty && !f.monthly_volume && /(这|每|一)个?月/.test(text)) { f.monthly_volume = f.qty; delete f.qty; } // “这个月要寄马来西亚的 T 恤，快一千五百件”
     const half = /半价|对半(砍|折)?/.exec(text);
     if (half) set('discount_pct', 50, half[0]);
     const free = /免(运)?费|不收(运)?费|不要钱|白送/.exec(text);
@@ -308,6 +309,7 @@
     if (likesPrice && need === 'quote' && ctx.need === 'quote') need = 'order';
     if (facts.order_id && (need === 'order' || need === 'quote')) need = 'track'; // 报了单号又说“刚下单的”，是在问那一单
     if (!need && facts.order_id && !['delay', 'damage', 'change_address', 'change_time', 'reorder'].includes(ctx.need)) need = 'track';
+    if (need === 'track' && facts.new_date && /(之前|以前|最晚|最迟|必须|一定要)/.test(text)) need = 'change_time'; // “最晚 12 号之前送到”是在提日期要求
     if (!need && facts.discount_pct) need = 'volume';
     return { need, facts, drop, flags, by: 'rules' };
   }

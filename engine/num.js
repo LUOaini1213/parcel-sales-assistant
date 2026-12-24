@@ -72,10 +72,10 @@
       if (/\d\s*$/.test(masked.slice(0, m.index)) && /^[万千百]/.test(m[0])) continue; // 上面已经并进阿拉伯数字
       let v = m[0] === '半' ? 0.5 : cnToNumber(m[0]);
       if (v === null) {
-        const r = /^([一二两三四五六七八九])([一二三四五六七八九])([十百千万]?)$/.exec(m[0]); // 两三百、七八天：取小的那个
+        const r = /^([一二两三四五六七八九])([一二两三四五六七八九])([十百千万]?)$/.exec(m[0]); // 两三百、三两千、七八天：取小的那个
         if (!r) continue;
         const fold = /^\s*折/.test(text.slice(m.index + m[0].length)); // “九五折”是 95，“三五天”是 3
-        v = fold ? DIGIT[r[1]] * 10 + DIGIT[r[2]] : DIGIT[r[1]] * (r[3] ? UNIT[r[3]] : 1);
+        v = fold ? DIGIT[r[1]] * 10 + DIGIT[r[2]] : Math.min(DIGIT[r[1]], DIGIT[r[2]]) * (r[3] ? UNIT[r[3]] : 1);
       }
       push(v, m[0], m.index, true);
     }

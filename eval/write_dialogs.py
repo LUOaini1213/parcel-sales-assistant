@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import re
 import sys
 import time
 
@@ -36,6 +37,10 @@ PROMPT = """你扮演一位深圳的客户，正在用手机给物流客服发�
 输出："""
 
 
+# 写手偶尔会把提示词、解释或者网页符号也写进去，这种一眼就能认出来的直接重来
+WRONG = re.compile(r"[\[\]{}<>@#*|]|口语|真实用户|扮演|翻译|输出|客服说|\bjson\b|[a-z]{3,} [a-z]{3,} [a-z]{2,}", re.I)
+
+
 def ask(llm: LLM, card: dict, notes: list[str]) -> list[str]:
     n = len(card["say"])
     schema = {"type": "object", "properties": {"turns": {"type": "array", "minItems": n, "maxItems": n, "items": {"type": "string", "maxLength": 90}}}, "required": ["turns"]}
@@ -47,8 +52,9 @@ def ask(llm: LLM, card: dict, notes: list[str]) -> list[str]:
         try:
             raw, _ = llm.chat([{"role": "user", "content": text}], schema, 300, repeat_penalty=1.1 + 0.1 * again)
             turns = [t.strip() for t in json.loads(raw)["turns"]]
-            if len(turns) == n and all(turns):
+            if len(turns) == n and all(turns) and not any(WRONG.search(t) or len(t) > 85 for t in turns):
                 return turns
+            print(card["id"], "写坏了，重来：", str(turns)[:120], flush=True)
         except (LLMDown, ValueError) as e:
             print(card["id"], "重来：", str(e)[:80], flush=True)
     raise SystemExit(f"{card['id']} 写了三次都不成")

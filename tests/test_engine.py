@@ -161,6 +161,11 @@ def test_small_talk_after_the_job_is_done(talk):
     assert last(talk("T 恤寄马来西亚，不备货，多少钱", "不用转人工"))["to_human"] is False
 
 
+def test_a_date_that_is_too_early_is_not_promised(talk):
+    r = last(talk("那个 TS1002 最晚 12 号之前给我送到就行"))
+    assert "不能答应" in r["text"] and "12 月 16 日" in r["text"]
+
+
 # ---------- 查件和售后 ----------
 def test_track_and_delay(talk):
     r = last(talk("TS1002 到哪了"))

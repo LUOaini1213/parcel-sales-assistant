@@ -1122,9 +1122,7 @@
     "the box is crushed, photos were taken"
    ],
    "facts": [
-    {
-     "problem": "broken"
-    },
+    {},
     {
      "order_id": "TS1001"
     },
@@ -1192,7 +1190,7 @@
      "category": "bags"
     },
     {
-     "monthly_volume": 3200,
+     "monthly_volume": 2000,
      "can_stock": "no"
     }
    ],
@@ -1209,9 +1207,9 @@
       "type": "has",
       "from": "last",
       "any": [
-       "5%",
-       "九五折",
-       "百分之五"
+       "3%",
+       "九七折",
+       "百分之三"
       ]
      },
      {
@@ -1220,7 +1218,7 @@
       "country": "ID",
       "category": "bags",
       "plan": "direct",
-      "amount": 19.81
+      "amount": 19.92
      }
     ],
     "country": "ID"

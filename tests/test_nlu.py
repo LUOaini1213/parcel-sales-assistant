@@ -10,6 +10,8 @@ def facts(engine, text, **ctx):
 
 @pytest.mark.parametrize("text,want", [
     ("衣服发吉隆坡，一个月三百来单，七天内要到", {"category": "apparel", "country": "MY", "monthly_volume": 300, "deadline_days": 7}),
+    ("一个月大概有三两千个", {"monthly_volume": 2000}),
+    ("这个月要寄马来西亚的 T 恤，快一千五百件", {"monthly_volume": 1500, "qty": None}),
     ("每天大概 30 单，寄雅加达", {"country": "ID", "monthly_volume": 900}),
     ("一周内送到曼谷，预算五美元以内", {"country": "TH", "deadline_days": 7, "budget_usd": 5}),
     ("帆布包，半斤一个，寄马尼拉", {"category": "bags", "country": "PH", "weight_kg": 0.25}),
