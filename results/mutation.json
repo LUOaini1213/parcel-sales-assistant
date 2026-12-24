@@ -281,42 +281,42 @@
    "file": "engine/dialog.js",
    "what": "下单总价漏算税费",
    "caught": true,
-   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+   "by": "tests/test_engine.py::test_order_needs_a_confirmation"
   },
   {
    "no": 41,
    "file": "engine/dialog.js",
    "what": "一单超过 500 件也照样下",
    "caught": true,
-   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+   "by": "tests/test_engine.py::test_big_order_goes_to_a_human"
   },
   {
    "no": 42,
    "file": "engine/dialog.js",
    "what": "转人工时不带信息",
    "caught": true,
-   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+   "by": "tests/test_engine.py::test_damage_collects_three_things_then_hands_over"
   },
   {
    "no": 43,
    "file": "engine/dialog.js",
    "what": "客户投诉不转人工",
    "caught": true,
-   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+   "by": "tests/test_engine.py::test_signals_go_to_a_human_with_everything_known"
   },
   {
    "no": 44,
    "file": "engine/tools.js",
    "what": "晚了几天算错",
    "caught": true,
-   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+   "by": "tests/test_engine.py::test_track_and_delay"
   },
   {
    "no": 45,
    "file": "engine/guard.js",
-   "what": "大模型多说一个单号也放行",
+   "what": "大模型漏掉单号也放行",
    "caught": true,
-   "by": "tests/test_guard.py::test_warnings_must_survive"
+   "by": "tests/test_guard.py::test_order_number_must_not_change"
   },
   {
    "no": 46,
@@ -358,7 +358,7 @@
    "file": "engine/dialog.js",
    "what": "价目过期不转人工",
    "caught": true,
-   "by": "tests/test_engine.py::test_quote_stock_tells_about_the_first_batch"
+   "by": "tests/test_engine.py::test_expired_price_list_goes_to_a_human"
   }
  ]
 }

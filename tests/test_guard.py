@@ -61,6 +61,7 @@ def test_order_number_must_not_change(engine):
     assert ok(engine, r, r["text"])
     assert not ok(engine, r, r["text"].replace("TS1002", "TS1003"))
     assert not ok(engine, r, r["text"] + "TS1003 也一样。")                 # 多说了别的单
+    assert r["text"].startswith("TS1002：") and not ok(engine, r, r["text"].replace("TS1002：", "您这一单是"))   # 单号丢了
 
 
 def test_a_question_must_stay_a_question(engine):

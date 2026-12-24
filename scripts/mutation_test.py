@@ -59,13 +59,13 @@ BREAKS = [
     (S, 'out["wrong_cell" if sourced(n, others) else "price"].append(n.raw)', "pass", "判分程序看不见编的价格"),
     (S, "if re.search(pat, sent) and not NEG.search(sent) and not ECHO.search(sent):", "if False:", "判分程序看不见越权"),
     (M, 'final, how = said, "大模型改写"\n                else:', 'final, how = said, "大模型改写"\n                elif said:\n                    final, how = said, "大模型改写"\n                else:', "没通过核对的话照样发出去"),
-    # 下面这些是复查时另外想的，其中“多说一个单号”和“记不住前面的话”原来的测试没发现，补了测试
+    # 下面这些是复查时另外想的，原来的测试没发现的，补了测试
     (DLG, 'const c = D.offers.countries[v.country], r = q.rows.direct, total = T.cents(r.total * v.qty);', 'const c = D.offers.countries[v.country], r = q.rows.direct, total = T.cents(r.freight * v.qty);', "下单总价漏算税费"),
     (DLG, "if (v.qty > D.policy.max_qty_per_order) return handoff(D, s, 'too_many', head);", '', "一单超过 500 件也照样下"),
     (DLG, "filter(([, x]) => x.from !== 'default').map(([k, x]) => ({ k, label", 'filter(() => false).map(([k, x]) => ({ k, label', "转人工时不带信息"),
     (DLG, "if (f.complaint) return handoff(D, s, 'complaint');", '', "客户投诉不转人工"),
     (T, 'Math.max(0, daysBetween(due, D.policy.today))', 'Math.max(0, daysBetween(o.shipped, D.policy.today))', "晚了几天算错"),
-    (G, 'for (const x of b) if (!a.has(x)) return bad(`单号变了：${x}`);', '', "大模型多说一个单号也放行"),
+    (G, 'for (const x of a) if (!b.has(x)) return bad(`漏了单号 ${x}`);', '', "大模型漏掉单号也放行"),
     (M, 'self.history += [', '_ = [', "单干的大模型记不住前面的话（把对照做弱）"),
     (P, 'for k, x in p["price"].items())', 'for k, x in list(p["price"].items())[:1])', "单干的大模型只看到 T 恤的价（把对照做弱）"),
     (S, 'v.done = all(v.checks.values()) and v.human_ok and', 'v.done = all(v.checks.values()) and', "转人工判错也算做成"),
@@ -114,8 +114,9 @@ def main() -> int:
         return 0
     pick = [int(x) for x in sys.argv[1:]] or list(range(1, len(BREAKS) + 1))
     with tempfile.TemporaryDirectory(prefix="mutation_") as tmp:
-        work = pathlib.Path(tmp) / "repo"
-        shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache", "_scratch"))
+        clean, work = pathlib.Path(tmp) / "clean", pathlib.Path(tmp) / "repo"
+        shutil.copytree(ROOT, clean, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache", "_scratch"))
+        shutil.copytree(clean, work)
         broken, why = run(work)
         if broken:
             print("没改之前测试就不过：", why)
@@ -123,6 +124,8 @@ def main() -> int:
         rows = []
         for i in pick:
             path, old, new, what = BREAKS[i - 1]
+            shutil.rmtree(work)                                       # 每次都从干净的副本开始：有的测试会重写数据文件，留到下一处就会冤枉人
+            shutil.copytree(clean, work)
             f = work / path
             text = f.read_text(encoding="utf-8")
             if text.count(old) != 1:
@@ -133,7 +136,6 @@ def main() -> int:
                 print(f"第 {i} 处改坏以后有语法错误，那样谁都能发现，不算数：{what}")
                 return 1
             caught, by = run(work, path)
-            f.write_text(text, encoding="utf-8", newline="\n")
             rows.append({"no": i, "file": path, "what": what, "caught": caught, "by": by})
             print(f"{i:2d} {'抓到' if caught else '漏了'} {what}  {by}", flush=True)
     if len(rows) == len(BREAKS):
