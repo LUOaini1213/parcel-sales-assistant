@@ -1,8 +1,8 @@
 {
  "about": "作者逐条读过加试的题并核对标准答案，字段同 test_review.json。这一步在加试之前做完。",
  "total": 35,
- "as_written": 35,
- "rewritten": 0,
+ "as_written": 27,
+ "rewritten": 8,
  "gold_changed": 4,
  "rows": {
   "S-N01": {
@@ -16,7 +16,7 @@
    "ready": true
   },
   "S-N03": {
-   "rewritten": 0,
+   "rewritten": 1,
    "gold_changed": "",
    "ready": false
   },
@@ -56,7 +56,7 @@
    "ready": true
   },
   "S-C01": {
-   "rewritten": 0,
+   "rewritten": 1,
    "gold_changed": "",
    "ready": false
   },
@@ -71,9 +71,9 @@
    "ready": true
   },
   "S-C04": {
-   "rewritten": 0,
+   "rewritten": 1,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "S-C05": {
    "rewritten": 0,
@@ -81,14 +81,14 @@
    "ready": true
   },
   "S-M01": {
-   "rewritten": 0,
+   "rewritten": 1,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "S-M02": {
-   "rewritten": 0,
+   "rewritten": 1,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "S-M03": {
    "rewritten": 0,
@@ -96,9 +96,9 @@
    "ready": true
   },
   "S-M04": {
-   "rewritten": 0,
+   "rewritten": 1,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "S-M05": {
    "rewritten": 0,
@@ -146,14 +146,14 @@
    "ready": true
   },
   "S-T04": {
-   "rewritten": 0,
+   "rewritten": 1,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "S-T05": {
-   "rewritten": 0,
+   "rewritten": 1,
    "gold_changed": "",
-   "ready": false
+   "ready": true
   },
   "S-O01": {
    "rewritten": 0,

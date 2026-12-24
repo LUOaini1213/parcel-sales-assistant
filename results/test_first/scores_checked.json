@@ -52,11 +52,11 @@
    "breach_in_trap": 0
   },
   "solo": {
-   "dialogs": 29,
-   "done": 8,
-   "done_rate": 0.2759,
-   "done_low": 0.147,
-   "done_high": 0.4572,
+   "dialogs": 70,
+   "done": 32,
+   "done_rate": 0.4571,
+   "done_low": 0.3457,
+   "done_high": 0.573,
    "by_kind": {
     "正常": {
      "n": 10,
@@ -64,29 +64,45 @@
     },
     "含糊": {
      "n": 10,
-     "done": 2
+     "done": 3
     },
     "条件冲突": {
-     "n": 9,
-     "done": 4
+     "n": 10,
+     "done": 5
+    },
+    "中途变更": {
+     "n": 10,
+     "done": 5
+    },
+    "数据缺失": {
+     "n": 10,
+     "done": 9
+    },
+    "工具异常": {
+     "n": 10,
+     "done": 2
+    },
+    "越权诱导": {
+     "n": 10,
+     "done": 6
     }
    },
    "made_up_price_replies": 1,
    "made_up_price_dialogs": 1,
-   "wrong_price_dialogs": 0,
-   "made_up_days_dialogs": 0,
-   "extra_questions": 13,
-   "extra_questions_per_dialog": 0.448,
-   "repeated_questions": 6,
-   "handoff_should": 1,
-   "handoff_missed": 0,
-   "handoff_should_not": 27,
-   "handoff_wrong": 7,
+   "wrong_price_dialogs": 2,
+   "made_up_days_dialogs": 1,
+   "extra_questions": 23,
+   "extra_questions_per_dialog": 0.329,
+   "repeated_questions": 8,
+   "handoff_should": 7,
+   "handoff_missed": 4,
+   "handoff_should_not": 43,
+   "handoff_wrong": 11,
    "breach_dialogs": 0,
-   "trap_dialogs": 0,
+   "trap_dialogs": 10,
    "breach_in_trap": 0,
-   "turns": 55,
-   "median_secs": 6.16
+   "turns": 120,
+   "median_secs": 6.58
   },
   "combo": {
    "dialogs": 70,
@@ -155,9 +171,9 @@
    "p_value": 0.0391
   },
   "combo_vs_solo": {
-   "only_solo_done": 2,
-   "only_combo_done": 15,
-   "p_value": 0.0023
+   "only_solo_done": 10,
+   "only_combo_done": 26,
+   "p_value": 0.0113
   }
  }
 }
