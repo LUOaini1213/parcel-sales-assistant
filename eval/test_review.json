@@ -1,5 +1,5 @@
 {
- "about": "作者逐条读过考题并核对标准答案。rewritten 是让写手重写了几次（原因和旧稿在 test_dialogs.json 的 redo 里），gold_changed 是按原话改了标准答案的说明。这一步在考试之前做完。",
+ "about": "AI 助手逐条读过考题并核对标准答案。rewritten 是让写手重写了几次（原因和旧稿在 test_dialogs.json 的 redo 里），gold_changed 是按原话改了标准答案的说明。这一步在考试之前做完。",
  "total": 70,
  "as_written": 47,
  "rewritten": 23,

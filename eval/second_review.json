@@ -1,5 +1,5 @@
 {
- "about": "作者逐条读过加试的题并核对标准答案，字段同 test_review.json。这一步在加试之前做完。",
+ "about": "AI 助手逐条读过加试的题并核对标准答案，字段同 test_review.json。这一步在加试之前做完。",
  "total": 35,
  "as_written": 27,
  "rewritten": 8,

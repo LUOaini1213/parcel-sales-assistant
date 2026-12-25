@@ -9,7 +9,7 @@
 
 ## 先看效果
 
-双击打开 `docs/index.html`，不用安装，不用联网，手机上也能看。
+打开[在线网页](https://luoaini1213.github.io/parcel-sales-assistant/)，或者下载后双击 `docs/index.html`，不用安装，不用联网，手机上也能看。
 
 1. 点“寄 T 恤到马来西亚，多少钱？”，它只问一句：能不能提前备货。
 2. 点“不行，卖一件发一件”，看右边：已经知道什么、还差什么、这个价由哪几笔钱组成。
@@ -95,7 +95,7 @@
 - **价格、天数、手续**：只取自作者另一个仓 [cross-border-solution-kit]({{ src.repo }})（提交号 {{ src.commit }}）里算好的方案，原样复制在 `data/source/`，附校验码。那边的运费是示意值，不是任何公司的价目；天数是 {{ "{:,}".format(src.draws) }} 次模拟的结果；{{ n_notes }} 条手续里只有 {{ stmts }} 条对照官方网页核实过，其余标着“没有核实”。
 - **拆到每件货**：来源给的是一整年的费用，这里按重量、体积、件数拆到每件 T 恤、耳机、帆布包，拆完加回去和来源一致（有测试）。
 - **客户、订单、折扣规则、起订量**：合成的，写在 `data/synthetic/`。
-- **考题**：{{ writer }} 照作者的场景卡写的，不是真实客户的话。写跑题的、漏了要紧信息的，指出毛病让它重写：第一次 {{ first.review.rewritten }} 段，加试 {{ second.review.rewritten }} 段，旧稿都留在 `eval/` 里。
+- **考题**：{{ writer }} 照场景卡写的，不是真实客户的话。写跑题的、漏了要紧信息的，指出毛病让它重写：第一次 {{ first.review.rewritten }} 段，加试 {{ second.review.rewritten }} 段，旧稿都留在 `eval/` 里。
 - **港口和机场停留的天数**：来源仓用了世界银行物流绩效指数 2.0（2024 年，CC BY 4.0 许可）。
 
 {{ prices }}
@@ -131,8 +131,8 @@ python scripts/mutation_test.py  # 故意改坏代码，看测试能不能发现
 
 ## 局限
 
-- **考题不是真人说的。** 场景卡是作者写的，话是模型写的。第一次每类 10 段，加试每类 5 段，差一两段说明不了问题，所以成绩旁边给了 95% 区间。
-- **没有第二个人核对。** 标准答案是作者定的，逐段复核是借助 Claude 读的；两次一共改判 {{ first.changed + second.changed }} 段，逐条写了理由，判分程序的原判也留着。
+- **考题不是真人说的。** 场景卡是 AI 助手写的，话是另一个模型写的。第一次每类 10 段，加试每类 5 段，差一两段说明不了问题，所以成绩旁边给了 95% 区间。
+- **没有第二个人核对。** 场景卡、标准答案和逐段复核都是 AI 助手（Claude）做的，作者没有逐条再核；两次一共改判 {{ first.changed + second.changed }} 段，逐条写了理由，判分程序的原判也留着。
 - **算做成的，也有带毛病的。** 本方案两次做成的 {{ c.done + x.done }} 段里，有 {{ flawed("combo") }} 段办成了但说得不对，比如客户骂了一句“什么玩意儿”，转人工是对的，交过去的信息里却多了一条货有破损。
 - **客户的话是写死的。** 不管助手怎么回，客户下一句都一样；真客户会顺着问题答，也会中途走掉。
 - **价格是示意值，天数是模拟结果。** 泰国、菲律宾和印尼备货用的关税率是占位值，没有核实。价格按来源里的件量算，件量小的卖家实际单价会高一些。
@@ -146,6 +146,6 @@ A Chinese-language sales and service assistant for a fictional cross-border parc
 
 On {{ first.n }} scripted dialogues written by a different model, first attempt only, it completed {{ c.done }} (95% interval {{ pct(c.done_low) }} to {{ pct(c.done_high) }}). The same program with keyword rules instead of the model completed {{ r.done }}, and the same model working alone from a prompt with the full price list completed {{ o.done }}. Replies containing an invented price: {{ c.made_up_price_replies }}, {{ r.made_up_price_replies }} and {{ o.made_up_price_replies }}. That missed the 80% bar set in advance, so the errors were fixed and the second version sat a new exam of {{ second.n }} unseen dialogues, completing {{ x.done }} (keyword rules {{ second.rules.done }}; model alone {{ second.solo.done }}, too close to call). It still misses the bar, so the conclusion is to let it draft replies for a human to send, not to talk to customers on its own.
 
-Main limits: the test customers are model-written, not real people; prices are illustrative and delivery times are simulated; orders, customers and discount rules are synthetic. Open `docs/index.html` in any browser to try it offline.
+Main limits: the test customers are model-written, not real people; prices are illustrative and delivery times are simulated; orders, customers and discount rules are synthetic. Try it at https://luoaini1213.github.io/parcel-sales-assistant/ or open `docs/index.html` offline.
 
-MIT licence. Author: Wenjie Luo (GitHub LUOaini1213).
+MIT licence. Author: Wenjie Luo (GitHub LUOaini1213). Built with an AI coding assistant, which also wrote the scenario cards and the expected answers.

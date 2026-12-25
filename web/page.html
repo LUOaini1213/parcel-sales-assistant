@@ -179,7 +179,7 @@ function basisCard(b) {
     b.plans.map(lines),
     el('details', {}, el('summary', {}, `要办的手续（${notes.length} 条）`), el('ul', { class: 'notes' }, notes.map(([p, n]) => el('li', {}, `${p}：${n.text}`, n.verified ? '' : el('span', { class: 'un' }, '（没有核实）'))))),
     el('p', { class: 'fine' }, '没有算进去的：保险、货到深圳仓之前的运费、偏远地区加价。税费按来源里的参考货物算，您的货售价不同，税费也会不同。'),
-    el('p', { class: 'fine' }, `价格、天数和手续都取自作者另一个仓 cross-border-solution-kit（提交号 ${b.commit}）里算好的方案，${date(b.valid_until)}前有效。`));
+    el('p', { class: 'fine' }, `价格、天数和手续都取自作者另一个仓 cross-border-solution-kit（提交号 ${b.commit}）里算好的方案，${date(b.valid_until)}前有效；这一页里的“今天”是模拟的，不是真的日期。`));
 }
 function orderCard(o, today) {
   const li = (a, b) => el('li', {}, el('span', { class: 'l' }, a), el('span', { class: 'v' }, b));
